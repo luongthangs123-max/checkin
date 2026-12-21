@@ -1,5 +1,15 @@
 name = "checkin"
 compatibility_date = "2026-12-21"
+main = "worker.js"
 
+# Phục vụ file tĩnh (index.html / checkin.html…) trong cùng thư mục.
 [assets]
 directory = "."
+binding = "ASSETS"
+
+# Chỉ các đường dẫn /api/* mới đi qua worker.js để chuyển tiếp về máy chủ
+# dữ liệu (mặc định là bản Vercel đang chạy). Còn lại phục vụ file tĩnh.
+run_worker_first = ["/api/*"]
+
+[vars]
+UPSTREAM_URL = "https://tatniename2026.vercel.app"
