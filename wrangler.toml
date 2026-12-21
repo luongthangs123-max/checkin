@@ -9,7 +9,10 @@ binding = "ASSETS"
 
 # Chỉ các đường dẫn /api/* mới đi qua worker.js để chuyển tiếp về máy chủ
 # dữ liệu (mặc định là bản Vercel đang chạy). Còn lại phục vụ file tĩnh.
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/checkin.html"]
 
 [vars]
 UPSTREAM_URL = "https://tatniename2026.vercel.app"
+# Các API gửi ảnh lớn (3–7 MB) đi THẲNG tới Apps Script, không qua Vercel
+# (Vercel giới hạn body ~4,5 MB → 413 FUNCTION_PAYLOAD_TOO_LARGE).
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwlK9exghacPgI58LkRsgDLDbrR3ooQ1rw5SKn3zvgm137duIzFJ5CSmsyyHdii6JSYxg/exec"
