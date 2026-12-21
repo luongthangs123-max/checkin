@@ -1007,6 +1007,36 @@ body { background: #6f0b10; }
 
 <script>
 /* =========================================================
+   Dùng CẢ HAI miền (Worker + Vercel): nếu miền đang mở lỗi API
+   (mất mạng, 5xx, 404…) thì tự thử lại ở miền kia.
+   ========================================================= */
+(function () {
+  const FALLBACK_ORIGIN = location.hostname.indexOf('workers.dev') >= 0
+    ? 'https://tatniename2026.vercel.app'
+    : 'https://checkin.tatnienamevn.workers.dev';
+  const nativeFetch = window.fetch.bind(window);
+  const shouldRetry = (res) => !res || res.status >= 500 || res.status === 404 || res.status === 0;
+  window.fetch = async function (input, init) {
+    const rawUrl = (typeof input === 'string') ? input : String(input && input.url || '');
+    const sameOriginApi = rawUrl.indexOf('/api/') === 0;
+    let response;
+    try {
+      response = await nativeFetch(input, init);
+    } catch (err) {
+      if (!sameOriginApi) throw err;
+      return nativeFetch(FALLBACK_ORIGIN + rawUrl, init);
+    }
+    if (sameOriginApi && shouldRetry(response)) {
+      try {
+        const retry = await nativeFetch(FALLBACK_ORIGIN + rawUrl, init);
+        if (retry && !shouldRetry(retry)) return retry;
+      } catch (err) { /* giữ phản hồi gốc */ }
+    }
+    return response;
+  };
+})();
+
+/* =========================================================
    Lưu trữ: IndexedDB (ưu tiên) + fallback localStorage
    ========================================================= */
 const Store = (() => {
@@ -1875,12 +1905,16 @@ function applyServerPlayer(sp) {
         changed = true;
       }
       local.photoRev = serverPhotoRev;
-    } else if (serverPhotoRev === 0) {
+    } else {
+      // Server không có tệp ảnh: hoặc chưa từng có ảnh (photoRev 0), hoặc app
+      // đã tải xong và xoá tệp trên Drive (photoRev > 0). Cả hai trường hợp
+      // đều bỏ ảnh cache cũ; nếu người dùng vừa chọn ảnh mới (data:image) thì
+      // giữ lại để chờ gửi lên.
       if (local.photo && !String(local.photo).startsWith('data:image/')) {
         local.photo = '';
         changed = true;
       }
-      local.photoRev = 0;
+      local.photoRev = serverPhotoRev;
     }
     if ((local.checkedInAt || null) !== nextChecked) {
       // Chưa gửi được lên máy chủ: giữ nguyên để không mất lượt điểm danh.
@@ -2719,11 +2753,11 @@ async function submitCode() {
 }
 
 /* ---------------- Ảnh ---------------- */
-// Vercel từ chối payload lớn hơn ~4,5 MB (413 FUNCTION_PAYLOAD_TOO_LARGE), nên
-// giữ payload dưới 3,5 MB. Ảnh nén 640px thường chỉ 50–150 KB; nếu vẫn lớn hơn
-// thì tự hạ dần kích thước + chất lượng cho tới khi vừa, thay vì bắt người dùng
-// tự sửa ảnh.
-const MAX_PHOTO_PAYLOAD_BYTES = 3.5 * 1024 * 1024;
+// Ảnh gốc điện thoại có thể ~5 MB (base64 ~6,7 MB). Trên Cloudflare Worker,
+// các API gửi ảnh (/api/checkin, /api/photo…) được chuyển THẲNG tới Apps Script
+// nên không bị giới hạn 4,5 MB của Vercel. Giữ payload dưới 8 MB để nhận đủ
+// ảnh gốc 5 MB (kể cả HEIC không nén được); ảnh nén 1024px thường chỉ 150–350 KB.
+const MAX_PHOTO_PAYLOAD_BYTES = 8 * 1024 * 1024;
 
 // Các nấc nén thử lần lượt: nấc đầu là mặc định, các nấc sau chỉ dùng khi ảnh
 // vẫn vượt giới hạn. 160px vẫn đủ nhận diện khuôn mặt trên màn hình điểm danh.
@@ -2909,12 +2943,14 @@ async function apply() {
     return;
   }
 
-  // Bắt buộc mỗi người phải có ảnh (ảnh đã có trên server hoặc ảnh vừa chọn).
+  // Bắt buộc mỗi người phải có ảnh (ảnh đã có trên server, ảnh đã được app tải
+  // xuống rồi xoá tệp — photoRev > 0, hoặc ảnh vừa chọn trên điện thoại).
   const missingPhoto = entries.filter((e) => {
     const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(e.code));
     if (!player || player.checkedInAt) return false;
     const localPhoto = /^data:image\//i.test(String(e.photo || ''));
-    return !player.photo && !localPhoto;
+    const hasServerPhoto = !!player.photo || (Number(player.photoRev) || 0) > 0;
+    return !hasServerPhoto && !localPhoto;
   });
   if (missingPhoto.length) {
     setMessage(
@@ -3332,9 +3368,12 @@ async function renderQR() {
     // Máy tính mở bằng localhost hoặc IP LAN (192.168.x.x, 10.x.x.x…): mã QR
     // phải trỏ ra link công khai để điện thoại quét bằng 4G/5G.
     // Nếu đang mở bằng chính link công khai thì dùng luôn địa chỉ hiện tại.
+    // Link trang điểm danh chính (Cloudflare Worker). Dùng khi /api/ip không
+    // trả về publicUrl (trang Vercel cũ vẫn trỏ mã QR về Worker).
+    const DEFAULT_PUBLIC_CHECKIN_URL = 'https://checkin.tatnienamevn.workers.dev/checkin.html';
     let url;
     if (!isLocalHostname(location.hostname)) {
-      url = publicUrl || `${location.origin}/checkin.html`;
+      url = publicUrl || DEFAULT_PUBLIC_CHECKIN_URL;
     } else if (withCheckin(publicUrl)) {
       url = withCheckin(publicUrl);
     } else {
