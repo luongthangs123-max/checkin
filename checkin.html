@@ -1,0 +1,3520 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no" class="notranslate">
+<head>
+<meta charset="UTF-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CÙNG NHAU DỰ TIỆC TẤT NIÊN · 年会签到</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='78' font-size='82'%3E%E2%9C%85%3C/text%3E%3C/svg%3E">
+<style>
+/* =========================================================
+   Trang điểm danh – giao diện riêng (dùng chung dữ liệu với app)
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --green-1: #16a34a;
+  --green-2: #22c55e;
+  --gold: #facc15;
+  --ink: #f8fafc;
+  --muted: rgba(248, 250, 252, .62);
+  --line: rgba(255, 255, 255, .16);
+  --glass: rgba(255, 255, 255, .07);
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body { min-height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: #0b1020;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(900px 500px at 80% 0%, rgba(168, 85, 247, .18), transparent 70%),
+    linear-gradient(180deg, rgba(11, 16, 32, .55), rgba(6, 7, 15, .82)),
+    none;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.checkin {
+  width: min(760px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 28px 0 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  text-align: center;
+}
+.head-main { margin: 0 auto; }
+.head h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.02em; color: var(--title, var(--ink)); }
+.sub { margin: 0 auto; max-width: 520px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+/* Dòng tiếng Trung dưới câu hướng dẫn: chữ nhỏ hơn, mờ hơn */
+.sub .sub-zh { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; opacity: .85; }
+.head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; position: absolute; right: 0; top: 0; }
+.stat {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  background: rgba(250, 204, 21, .12);
+  border: 1px solid rgba(250, 204, 21, .35);
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* Thống kê điểm danh nằm dưới mã QR */
+.qr-dock .qr-stat {
+  width: 100%;
+  margin-top: 2px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+}
+@media (min-width: 1280px) {
+  .qr-dock .qr-stat { font-size: 12px; padding: 5px 8px; }
+}
+.back {
+  color: var(--muted);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.back:hover { color: var(--ink); }
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line);
+}
+#code, #safeCode {
+  flex: 1;
+  min-width: 0;
+  font: 700 14px/1.2 var(--font);
+  letter-spacing: .06em;
+  color: var(--ink);
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  outline: none;
+}
+#code:focus, #safeCode:focus { border-color: rgba(34, 197, 94, .7); box-shadow: 0 0 0 3px rgba(34, 197, 94, .18); }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+}
+.primary {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-weight: 800;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, var(--green-2), var(--green-1));
+  box-shadow: 0 8px 24px rgba(22, 163, 74, .28);
+}
+.primary:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  color: rgba(255, 255, 255, .8);
+  -webkit-text-fill-color: rgba(255, 255, 255, .8);
+  background: linear-gradient(180deg, #2f6b47, #245239);
+  box-shadow: none;
+}
+.ghost {
+  color: var(--ink);
+  font-weight: 600;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--line);
+}
+
+.msg { min-height: 18px; margin: 0; font-size: 12.5px; color: var(--muted); }
+.msg.ok { color: #86efac; }
+.msg.warn { color: var(--gold); }
+.msg.err { color: #fda4af; }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+/* Ô thông báo đặt ngay trên ô nhập mã thẻ */
+.notice-box {
+  text-align: center;
+  padding: 12px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: rgba(250, 204, 21, .06);
+}
+.notice-box p { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.notice-box p + p { margin-top: 4px; }
+.notice-box .notice-vi { color: var(--ink); }
+.notice-box .notice-zh { color: var(--muted); font-size: 11.5px; }
+.notice-box b { color: var(--ink); }
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 32px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+}
+.empty p { margin: 0; }
+.empty p + p { margin-top: 8px; }
+.empty .notice-vi { color: var(--ink); }
+/* Phần tiếng Trung nằm cùng dòng, chữ nhỏ và mờ hơn */
+.empty .notice-zh { display: inline; color: var(--muted); font-size: 11.5px; }
+.empty b { display: inline; color: var(--ink); margin-bottom: 0; }
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line);
+}
+.photo {
+  width: 68px;
+  height: 80px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: rgba(0, 0, 0, .25);
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  overflow: hidden;
+  padding: 0;
+}
+/* Ảnh chân dung: khung nhỏ nên dùng cover (contain sẽ lộ viền trống), nhưng
+   ưu tiên phần TRÊN của ảnh để không cắt mất khuôn mặt. Bấm vào ảnh để xem
+   bản đầy đủ qua .photo-viewer (không cắt). */
+.photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.photo span { font-size: 20px; line-height: 1; }
+
+.entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.entry-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.entry-code {
+  font: 700 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #fde68a;
+  letter-spacing: .04em;
+}
+.badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.badge.new { color: #86efac; background: rgba(34, 197, 94, .12); }
+.badge.old { color: var(--gold); background: rgba(250, 204, 21, .12); }
+
+/* Trang điện thoại chỉ đọc: tên hiển thị như văn bản, không sửa được. */
+.entry-name {
+  width: 100%;
+  font: 600 15px/1.25 var(--font);
+  color: var(--ink);
+  background: rgba(0, 0, 0, .18);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+
+.del {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: #fda4af;
+  font-size: 18px;
+}
+.del:hover { background: rgba(244, 63, 94, .12); }
+
+.foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(11, 16, 32, 0) 0%, rgba(11, 16, 32, .9) 45%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.pending { color: var(--muted); font-size: 12px; text-align: center; }
+.foot-actions { display: flex; justify-content: center; gap: 12px; }
+.foot-actions button { min-width: 150px; }
+
+@media (max-width: 560px) {
+  .checkin { padding-top: 18px; }
+  .head h1 { font-size: 22px; }
+  .head-side { position: static; flex-direction: row; align-items: center; gap: 12px; }
+  #code { font-size: 14px; }
+  .primary { padding: 12px 18px; }
+  .foot-actions { width: 100%; }
+  .foot-actions button { flex: 1; min-width: 0; }
+  /* Điện thoại: ưu tiên ảnh + tên, ẩn số thứ tự cho đỡ chật. */
+  .checked-index { display: none; }
+  .checked-avatar { width: 36px; height: 36px; border-radius: 10px; }
+  .checked-time { font-size: 10.5px; }
+}
+
+/* ---------- Mã QR ---------- */
+.qr-image {
+  display: flex;
+  justify-content: center;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px;
+  width: max-content;
+}
+.qr-image canvas { display: block; border-radius: 8px; }
+.qr-url {
+  text-align: center;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 8px 0 2px;
+}
+/* Link Wi-Fi hiện tại: đổi theo mạng đang kết nối, ẩn khi không có. */
+.qr-lan {
+  text-align: center;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+  opacity: .85;
+  margin: 0;
+}
+.qr-lan:empty { display: none; }
+
+/* --- Dock QR luôn hiển thị bên trái --- */
+.qr-dock {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  color: var(--ink);
+  user-select: none;
+  width: max-content;
+}
+.qr-dock:hover { background: rgba(255, 255, 255, .1); }
+.qr-dock:active { transform: scale(.99); }
+.qr-dock-head { display: none; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.qr-dock-title { font-size: 12px; font-weight: 700; color: var(--gold); }
+.qr-dock-expand { color: var(--muted); font-size: 13px; }
+.qr-dock-hint { display: none; margin: 0; font-size: 10.5px; color: var(--muted); text-align: center; }
+.qr-image-dock { padding: 6px; border-radius: 12px; }
+.qr-image-dock canvas { width: 72px !important; height: 72px !important; }
+.qr-dock .qr-url { display: none; }
+.qr-dock .qr-lan { display: none; }
+.qr-dock .qr-stat { display: none; }
+
+@media (min-width: 1280px) {
+  .qr-dock {
+    left: 18px;
+    top: 18px;
+    width: 220px;
+    padding: 14px;
+    gap: 8px;
+  }
+  .qr-dock-head { display: flex; }
+  .qr-dock-hint { display: block; }
+  .qr-image-dock { padding: 10px; width: 100%; }
+  .qr-image-dock canvas { width: 100% !important; height: auto !important; }
+  .qr-dock .qr-url { display: block; }
+  .qr-dock .qr-lan { display: block; }
+  .qr-dock .qr-stat { display: inline-flex; }
+}
+
+/* Màn hình hẹp: đẩy nội dung xuống để không bị QR ở góc trái che. */
+@media (max-width: 980px) {
+  .checkin { padding-top: 118px; }
+}
+
+/* --- Overlay QR toàn màn hình --- */
+.qr-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 6, 15, .92);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  animation: qrFade .18s ease-out;
+}
+.qr-fullscreen[hidden] { display: none; }
+@keyframes qrFade { from { opacity: 0; } to { opacity: 1; } }
+.qr-fullscreen-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.qr-image-full { padding: 18px; border-radius: 24px; }
+.qr-image-full canvas { width: min(68vh, 68vw) !important; height: min(68vh, 68vw) !important; }
+.qr-fullscreen .qr-url { color: rgba(255, 255, 255, .75); font-size: 13px; margin: 0; }
+.qr-fullscreen .qr-lan { color: rgba(255, 255, 255, .6); font-size: 12px; }
+.qr-fullscreen-hint { margin: 0; color: rgba(255, 255, 255, .55); font-size: 12px; }
+
+/* ---------- Danh sách đã điểm danh ---------- */
+.checked-list { display: flex; flex-direction: column; gap: 8px; }
+.checked-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold);
+  padding: 4px 2px 0;
+}
+.checked-hint { font-weight: 500; color: var(--muted); font-size: 11px; }
+.checked-items { display: flex; flex-direction: column; gap: 6px; }
+.checked-avatar {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+}
+.checked-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; cursor: zoom-in; }
+.checked-avatar-empty { font-weight: 800; font-size: 15px; color: var(--muted); }
+
+/* Xem ảnh lớn */
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, .85);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.photo-viewer[hidden] { display: none; }
+.photo-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .65);
+  background: #000;
+}
+.checked-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  font-size: 13px;
+}
+.checked-index {
+  width: 22px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.checked-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checked-code {
+  font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #fde68a;
+  letter-spacing: .03em;
+}
+.checked-time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* Xác nhận điểm danh: xanh = máy chủ đã nhận, vàng = còn trong hàng đợi gửi. */
+.checked-state { font-size: 11px; font-weight: 700; flex: 0 0 auto; }
+.checked-state.ok { color: #4ade80; }
+.checked-state.wait { color: #fbbf24; }
+@media (max-width: 420px) {
+  .checked-state.wait { font-size: 0; }
+  .checked-state.wait::before { content: '⏳'; font-size: 12px; }
+}
+
+.photo-rule {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fbbf24;
+}
+
+/* Thông báo quyền tham gia quay thưởng: chỉ người đã điểm danh */
+.wifi-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(250, 204, 21, .1);
+  border: 1px solid rgba(250, 204, 21, .3);
+}
+
+/* Trạng thái vị trí thiết bị so với địa điểm tổ chức */
+.geo-status {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--line);
+}
+.geo-status[hidden] { display: none; }
+.geo-status.ok { color: #86efac; background: rgba(34, 197, 94, .1); border-color: rgba(34, 197, 94, .35); }
+.geo-status.err { color: #fda4af; background: rgba(244, 63, 94, .1); border-color: rgba(244, 63, 94, .35); }
+.geo-status.check { color: var(--gold); background: rgba(250, 204, 21, .1); border-color: rgba(250, 204, 21, .35); }
+.geo-retry {
+  margin-left: 6px;
+  padding: 3px 9px;
+  font: 700 11px/1.3 var(--font);
+  color: inherit;
+  background: rgba(0, 0, 0, .22);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.geo-retry:hover { background: rgba(0, 0, 0, .34); }
+
+/* Báo về nhà an toàn sau tiệc */
+.safe-card {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(34, 197, 94, .16), rgba(34, 197, 94, .05));
+  border: 1px solid rgba(34, 197, 94, .38);
+}
+.safe-card[hidden] { display: none; }
+.safe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.safe-title { font-size: 15px; font-weight: 800; color: #bbf7d0; }
+.safe-sub { font-size: 11.5px; color: var(--muted); }
+.safe-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.safe-row { margin-top: 10px; }
+.safe-count { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
+.safe-badge { color: #86efac; font-weight: 700; }
+
+.badge.photo-ok { color: #86efac; background: rgba(34, 197, 94, .12); }
+.badge.photo-missing { color: #fbbf24; background: rgba(251, 191, 36, .12); }
+
+/* Ô chọn ảnh ẩn nhưng vẫn bấm được trên iOS Safari (tránh display:none). */
+.file-photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---------- Danh sách người chơi ---------- */
+.roster-panel {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  padding: 10px 14px;
+}
+.roster-panel summary {
+  cursor: pointer;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+.roster-count { color: var(--muted); font-weight: 500; }
+.roster-search {
+  width: 100%;
+  margin: 12px 0 10px;
+  font: 600 14px/1.2 var(--font);
+  color: var(--ink);
+  background: rgba(0, 0, 0, .28);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+}
+.roster-search:focus { border-color: rgba(34, 197, 94, .7); }
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.roster-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  color: var(--ink);
+  font: inherit;
+  /* Chỉ xem: không có phản hồi bấm/khi trỏ chuột. */
+  cursor: default;
+  user-select: text;
+  pointer-events: none;
+}
+.roster-row.done { opacity: .55; }
+.roster-avatar {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .12);
+  font-size: 12px; font-weight: 700; color: #fff;
+}
+.roster-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.roster-rephoto,
+.entry-photo {
+  flex: 0 0 auto;
+  border: 0; background: transparent; cursor: pointer;
+  color: #38bdf8; font-size: 16px; line-height: 1; padding: 2px 8px;
+}
+.roster-rephoto:hover, .entry-photo:hover { color: #7dd3fc; }
+.roster-row .roster-rephoto { font-size: 15px; }
+.roster-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.roster-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-code {
+  font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #fde68a;
+  letter-spacing: .03em;
+  flex: 0 0 auto;
+}
+.roster-status { font-size: 10.5px; color: var(--muted); flex: 0 0 auto; }
+.roster-row.done .roster-status { color: #86efac; }
+.roster-empty { color: var(--muted); font-size: 12.5px; text-align: center; padding: 18px; }
+
+/* ===== Cài đặt màu chữ (góc trái) ===== */
+.theme-btn {
+  position: fixed;
+  left: 12px;
+  bottom: 150px;
+  z-index: 90;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(11, 16, 32, .72);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.theme-btn:hover { border-color: var(--gold); }
+.theme-panel {
+  position: fixed;
+  left: 12px;
+  bottom: 196px;
+  z-index: 91;
+  max-height: calc(100vh - 220px);
+  max-height: calc(100dvh - 220px);
+  overflow-y: auto;
+  width: 216px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(11, 16, 32, .95);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(10px);
+}
+.theme-panel[hidden] { display: none; }
+.theme-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+.theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 7px 0;
+}
+.theme-row input[type="color"] {
+  width: 36px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.theme-actions { display: flex; gap: 8px; margin-top: 10px; }
+.theme-actions .ghost {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-actions .ghost:hover { border-color: var(--gold); }
+
+/* ===== Trang trí Tết: hoa mai, hoa đào, lá ===== */
+:root {
+  --petal-mai: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cg%20fill%3D%27%23facc15%27%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2724%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2775%27%20cy%3D%2742%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2765%27%20cy%3D%2772%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2735%27%20cy%3D%2772%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2742%27%20r%3D%2715%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2711%27%20fill%3D%27%23f59e0b%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%274%27%20fill%3D%27%23fff8e1%27%20opacity%3D%27.95%27%2F%3E%3C%2Fsvg%3E");
+  --petal-dao: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cg%20fill%3D%27%23f472b6%27%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2724%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2775%27%20cy%3D%2742%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2765%27%20cy%3D%2772%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2735%27%20cy%3D%2772%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2742%27%20r%3D%2715%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2711%27%20fill%3D%27%23db2777%27%2F%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%274%27%20fill%3D%27%23fff8e1%27%20opacity%3D%27.95%27%2F%3E%3C%2Fsvg%3E");
+  --petal-la: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M50%206%20C78%2032%2078%2068%2050%2094%20C22%2068%2022%2032%2050%206%20Z%27%20fill%3D%27%2316a34a%27%20opacity%3D%27.9%27%2F%3E%3Cpath%20d%3D%27M50%2014%20L50%2088%27%20stroke%3D%27%2386efac%27%20stroke-width%3D%273%27%20opacity%3D%27.7%27%2F%3E%3C%2Fsvg%3E");
+}
+
+/* Hoa tĩnh ở các góc */
+.tet-decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background-image:
+    radial-gradient(900px 460px at 4% -14%, rgba(239, 68, 68, .22), transparent 70%),
+    radial-gradient(900px 460px at 97% 112%, rgba(250, 204, 21, .18), transparent 70%),
+    var(--petal-mai), var(--petal-dao), var(--petal-mai),
+    var(--petal-dao), var(--petal-la), var(--petal-mai), var(--petal-dao);
+  background-repeat: no-repeat;
+  background-size: auto, auto, 92px 92px, 66px 66px, 52px 52px, 40px 40px, 30px 30px, 34px 34px, 26px 26px;
+  background-position:
+    0 0,
+    0 0,
+    18px 126px,
+    calc(100% - 22px) 92px,
+    calc(100% - 96px) 250px,
+    26px calc(100% - 150px),
+    calc(100% - 64px) calc(100% - 80px),
+    calc(50% - 190px) 18px,
+    calc(50% + 150px) calc(100% - 60px);
+  opacity: .92;
+}
+
+/* Hiệu ứng hoa bay lơ lửng */
+.tet-fall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tet-fall .petal {
+  position: absolute;
+  top: -8vh;
+  background-image: var(--petal-mai);
+  background-size: contain;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation-name: petalFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+.tet-fall .petal.dao { background-image: var(--petal-dao); }
+.tet-fall .petal.la { background-image: var(--petal-la); }
+
+@keyframes petalFall {
+  0%   { transform: translate3d(0, -12vh, 0) rotate(0deg) scale(1); opacity: 0; }
+  8%   { opacity: .9; }
+  40%  { transform: translate3d(38px, 42vh, 0) rotate(150deg) scale(.95); }
+  72%  { transform: translate3d(-30px, 78vh, 0) rotate(260deg) scale(1.05); }
+  100% { transform: translate3d(22px, 118vh, 0) rotate(360deg) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-fall { display: none; }
+}
+
+/* Ánh vàng nhẹ cho tiêu đề */
+.head h1 { text-shadow: 0 2px 20px rgba(250, 204, 21, .22); }
+
+/* --- Khoá trang khi app macOS chưa mở --- */
+.app-offline {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b1120 60%, #060911 100%);
+}
+.app-offline[hidden] { display: none; }
+.app-offline-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  padding: 32px 26px 28px;
+  border-radius: 22px;
+  background: rgba(15, 23, 42, .84);
+  border: 1px solid rgba(148, 163, 184, .18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.app-offline-lock { font-size: 46px; line-height: 1; margin-bottom: 14px; }
+.app-offline-card h2 { font-size: 21px; line-height: 1.35; margin: 0 0 12px; color: #fff; }
+.app-offline-card p { font-size: 14px; line-height: 1.6; margin: 0 0 10px; color: #cbd5e1; }
+.app-offline-zh { color: #94a3b8 !important; }
+.app-offline-hint { margin-top: 18px !important; font-size: 12.5px !important; color: #64748b !important; }
+
+/* ==========================================================================
+   Nền Tết đỏ (ghi đè phần nền tối phía trên)
+   ========================================================================== */
+body { background: #6f0b10; }
+
+.bg {
+  background-color: #6f0b10;
+  background-image:
+    radial-gradient(1000px 560px at 50% -12%, rgba(255, 205, 66, .30), transparent 68%),
+    radial-gradient(720px 440px at 100% 108%, rgba(255, 146, 26, .18), transparent 70%),
+    radial-gradient(680px 420px at 0% 100%, rgba(255, 86, 86, .20), transparent 72%),
+    linear-gradient(180deg, #b3141f 0%, #8c0f18 46%, #52080c 100%);
+}
+
+/* Dải mờ dưới đáy: tông đỏ, tránh vệt xanh đen trên nền mới */
+.foot {
+  background: linear-gradient(180deg, rgba(82, 8, 12, 0) 0%, rgba(64, 6, 9, .92) 45%);
+}
+
+/* Mã QR toàn màn hình: đỏ sẫm */
+.qr-fullscreen { background: rgba(40, 4, 6, .94); }
+
+/* Màn hình khoá (app chưa mở / đóng điểm danh) */
+.app-offline {
+  background: radial-gradient(circle at 50% 0%, #7a0d14 0%, #4d060b 60%, #2c0406 100%);
+}
+.app-offline-card {
+  background: rgba(92, 10, 16, .88);
+  border-color: rgba(255, 213, 79, .22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+
+</style>
+</head>
+<body>
+<!-- Chặn toàn bộ trang khi app macOS chưa mở (máy chủ trả "app-offline"). -->
+<div class="app-offline" id="appOffline" hidden>
+  <div class="app-offline-card">
+    <div class="app-offline-lock">🔒</div>
+    <h2>Ứng dụng máy tính chưa mở</h2>
+    <p>Vui lòng mở ứng dụng <b>QuaySoTrungThuong</b> trên máy tính để tiếp tục điểm danh.</p>
+    <p class="app-offline-zh">请在电脑上打开 <b>QuaySoTrungThuong</b> 应用后再继续签到。</p>
+    <p class="app-offline-hint">Đang chờ ứng dụng… · 正在等待…</p>
+  </div>
+</div>
+<!-- Chặn khi quản trị chưa mở điểm danh (máy chủ trả "checkin-closed"). -->
+<div class="app-offline" id="gateLock" hidden>
+  <div class="app-offline-card">
+    <div class="app-offline-lock">⏳</div>
+    <h2>Điểm danh chưa mở</h2>
+    <p>Quản trị viên chưa mở phiên điểm danh. Vui lòng chờ, trang sẽ tự mở khi có hiệu lệnh.</p>
+    <p class="app-offline-zh">签到尚未开放，请等待管理员开启签到。</p>
+    <p class="app-offline-hint">Đang chờ quản trị mở… · 等待管理员开启…</p>
+  </div>
+</div>
+<!-- Chặn toàn bộ trang khi app đang quay thưởng (máy chủ trả "drawing"). -->
+<div class="app-offline" id="drawingLock" hidden>
+  <div class="app-offline-card">
+    <div class="app-offline-lock">🎉</div>
+    <h2>Phiên điểm danh đã kết thúc</h2>
+    <p>Chương trình đang quay thưởng. Danh sách đã được chốt, vui lòng không điểm danh thêm.</p>
+    <p class="app-offline-zh">签到已结束，正在抽奖，名单已锁定，请勿继续签到。</p>
+    <p class="app-offline-hint">Đang quay thưởng… · 正在抽奖…</p>
+  </div>
+</div>
+<div class="bg"></div>
+<div class="tet-decor" aria-hidden="true"></div>
+<div class="tet-fall" id="tetFall" aria-hidden="true"></div>
+
+<!-- Nút cài đặt màu chữ (góc trái) -->
+<button type="button" class="theme-btn" id="themeBtn" title="Cài đặt màu chữ" aria-label="Cài đặt màu chữ">⚙</button>
+<div class="theme-panel" id="themePanel" hidden>
+  <div class="theme-title">Cài đặt màu chữ · 文字颜色</div>
+  <label class="theme-row"><span>Màu tiêu đề</span><input type="color" id="titleColor" value="#f8fafc"></label>
+  <label class="theme-row"><span>Màu chữ</span><input type="color" id="inkColor" value="#f8fafc"></label>
+  <label class="theme-row"><span>Màu chữ phụ</span><input type="color" id="mutedColor" value="#9aa4b2"></label>
+  <div class="theme-actions">
+    <button type="button" id="reloadAll" class="ghost"
+            title="Xoá dữ liệu tạm trên máy (danh sách, hàng đợi) rồi tải lại trang">Tải lại</button>
+    <button type="button" id="themeReset" class="ghost">Mặc định</button>
+    <button type="button" id="themeClose" class="ghost">Đóng</button>
+  </div>
+</div>
+
+
+<!-- Mã QR luôn hiển thị bên trái; bấm để mở toàn màn hình -->
+<aside class="qr-dock" id="qrDock" role="button" tabindex="0"
+       title="Bấm để mở mã QR toàn màn hình" aria-label="Mã QR điểm danh">
+  <div class="qr-dock-head">
+    <span class="qr-dock-title">Quét mã điểm danh</span>
+    <span class="qr-dock-expand">⛶</span>
+  </div>
+  <div id="qrBox" class="qr-image qr-image-dock"></div>
+  <p id="qrUrl" class="qr-url"></p>
+  <p id="lanUrl" class="qr-lan"></p>
+  <p class="qr-dock-hint">Bấm để mở toàn màn hình</p>
+  <span class="stat qr-stat" id="count">Đã điểm danh: 0/0 · 已签到</span>
+</aside>
+
+<div class="qr-fullscreen" id="qrFullscreen" hidden>
+  <div class="qr-fullscreen-inner">
+    <div id="qrBoxFull" class="qr-image qr-image-full"></div>
+    <p id="qrUrlFull" class="qr-url"></p>
+    <p id="lanUrlFull" class="qr-lan qr-lan-full"></p>
+    <p class="qr-fullscreen-hint">Bấm vào bất kỳ đâu để đóng · 点击任意处关闭</p>
+  </div>
+</div>
+
+<main class="checkin">
+  <header class="head">
+    <div class="head-main">
+      <h1>CÙNG NHAU DỰ TIỆC TẤT NIÊN · 年会签到</h1>
+    </div>
+  </header>
+
+  <!-- Thông báo đặt ngay trên ô nhập mã thẻ -->
+  <div class="notice-box notranslate" translate="no">
+    <div id="noticeCheckin">
+      <p class="notice-vi"><strong>Thông báo:</strong> Kính mời các anh/chị đồng nghiệp hoàn tất điểm danh để tham gia chương trình quay thưởng tại tiệc tất niên. Chỉ những người đã điểm danh thành công mới được đưa vào danh sách quay thưởng.</p>
+      <p class="notice-zh notranslate" translate="no"><strong>通知：</strong>各位同事，请完成签到，参加年终晚宴抽奖活动。成功签到的同事方可列入抽奖名单。</p>
+      <p class="notice-vi"><strong>Quy định:</strong> Mỗi mã thẻ chỉ được sử dụng để điểm danh một lần. Vui lòng không sử dụng mã thẻ của người khác. Nếu ban tổ chức bật giới hạn vị trí, thiết bị cần ở trong phạm vi được phép quanh địa điểm tổ chức.</p>
+      <p class="notice-zh notranslate" translate="no"><strong>规定：</strong>每个卡号仅限签到一次，请勿使用他人的卡号。如管理员启用限制位置，设备须处于会场规定的签到范围内。</p>
+    </div>
+    <div id="noticeSafe" hidden>
+      <p class="notice-vi"><strong>Thông báo:</strong> Phiên điểm danh đã kết thúc. Các anh/chị đã điểm danh vui lòng báo “đã về nhà an toàn” để ban tổ chức yên tâm.</p>
+      <p class="notice-zh notranslate" translate="no"><strong>通知：</strong>签到已结束。请已签到的同事报平安，以便组委会确认大家安全到家。</p>
+    </div>
+  </div>
+
+  <div id="geoStatus" class="geo-status" hidden></div>
+
+  <!-- Báo về nhà an toàn: tự hiện khi quản trị bật / tới giờ hẹn -->
+  <section id="safeCard" class="safe-card notranslate" translate="no" hidden>
+    <div class="safe-head">
+      <span class="safe-title">🏠 Báo về nhà an toàn · 报平安</span>
+      <span class="safe-sub" id="safeSub"></span>
+    </div>
+    <p class="safe-note">Tiệc đã kết thúc. Anh/chị vui lòng xác nhận đã về nhà an toàn để ban tổ chức yên tâm. Chỉ người đã điểm danh mới báo được. · 活动已结束，请确认您已安全到家。仅已签到人员可以报平安。</p>
+    <div class="input-row safe-row">
+      <input id="safeCode" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="Mã thẻ / 卡号" aria-label="Mã thẻ / 卡号">
+      <button id="safeBtn" class="primary" type="button">✓ Tôi đã về nhà an toàn</button>
+    </div>
+    <p id="safeMsg" class="msg" role="status"></p>
+    <p class="safe-count" id="safeCount"></p>
+  </section>
+
+  <section class="input-row" id="checkinRow">
+    <input id="code" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off"
+           spellcheck="false" placeholder="Nhập mã thẻ… / 输入卡号…" aria-label="Mã thẻ / 卡号">
+    <button id="ok" class="primary">OK / 确定</button>
+  </section>
+  <p id="msg" class="msg" role="status"></p>
+  <p class="photo-rule">Danh sách chỉ để xem · chỉ quản trị mới sửa hoặc xoá · 名单仅供查看，只有管理员可以修改</p>
+
+  <section id="list" class="list" aria-live="polite">
+    <div class="empty notranslate" translate="no">
+      <p class="notice-vi">Nhập mã thẻ rồi nhấn <b>OK</b>, sau đó bấm <b>Áp dụng</b> để xác nhận điểm danh. Danh sách chỉ để xem.<span class="notice-zh notranslate" translate="no"> · 输入卡号后按 <b>OK</b>，再按 <b>应用</b> 完成签到。名单仅供查看。</span></p>
+    </div>
+  </section>
+
+  <section id="checkedList" class="checked-list" aria-live="polite"></section>
+
+  <details class="roster-panel" id="rosterPanel">
+    <summary>Danh sách người chơi · 名单 <span id="rosterCount" class="roster-count"></span></summary>
+    <p class="roster-note">Chỉ để xem, không bấm để điểm danh · 仅查看，不可点击签到</p>
+    <input id="rosterSearch" class="roster-search" type="search" autocomplete="off"
+           spellcheck="false" placeholder="Tìm tên hoặc mã thẻ… / 搜索姓名或卡号…">
+    <div id="rosterList" class="roster-list"></div>
+  </details>
+
+  <footer class="foot" id="foot">
+    <div class="foot-actions">
+      <button id="cancel" class="ghost">Hủy / 取消</button>
+      <button id="apply" class="primary">Áp dụng / 应用</button>
+    </div>
+    <span id="pending" class="pending">0 người trong phiên điểm danh · 本次 0 人</span>
+  </footer>
+</main>
+
+<!-- Xem ảnh người đã điểm danh ở kích thước lớn -->
+<div class="photo-viewer" id="photoViewer" hidden>
+  <img id="photoViewerImage" alt="">
+</div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+
+<script>
+/* =========================================================
+   Lưu trữ: IndexedDB (ưu tiên) + fallback localStorage
+   ========================================================= */
+const Store = (() => {
+  const DB_NAME = 'lucky-draw';
+  const DB_VER = 1;
+  const STORE = 'kv';
+  const LS_PREFIX = 'luckydraw:';
+  let dbPromise = null;
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('IndexedDB không khả dụng'));
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error('IndexedDB bị chặn'));
+    });
+    return dbPromise;
+  }
+
+  async function idbGet(key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSet(key, value) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  return {
+    async get(key) {
+      try {
+        return await idbGet(key);
+      } catch (err) {
+        const raw = localStorage.getItem(LS_PREFIX + key);
+        return raw ? JSON.parse(raw) : undefined;
+      }
+    },
+    async set(key, value) {
+      try {
+        await idbSet(key, value);
+      } catch (err) {
+        try {
+          localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+        } catch (e) {
+          console.error('Không lưu được dữ liệu:', e);
+        }
+      }
+    }
+  };
+})();
+
+</script>
+<script>
+/***********************************************************
+   QR code tối giản (byte mode, mức sửa lỗi L, phiên bản 1–6)
+   Đủ dùng để mã hoá URL điểm danh ngắn.
+   ***********************************************************/
+'use strict';
+
+const QR = (() => {
+  // Bảng thông số cho mức sửa lỗi L (v1–v6).
+  const VERSION_INFO = {
+    1: { data: 19, ec: 7, blocks: 1 },
+    2: { data: 34, ec: 10, blocks: 1 },
+    3: { data: 55, ec: 15, blocks: 1 },
+    4: { data: 80, ec: 20, blocks: 1 },
+    5: { data: 108, ec: 26, blocks: 1 },
+    6: { data: 68, ec: 18, blocks: 2 }
+  };
+
+  const ALIGN = {
+    1: [],
+    2: [6, 18],
+    3: [6, 22],
+    4: [6, 26],
+    5: [6, 30],
+    6: [6, 34]
+  };
+
+  // GF(256)
+  const EXP = new Array(512);
+  const LOG = new Array(256);
+  (() => {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      EXP[i] = x;
+      LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  })();
+
+  const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+  function rsGenerator(degree) {
+    let poly = [1];
+    for (let i = 0; i < degree; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], EXP[i]);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsRemainder(data, degree) {
+    const gen = rsGenerator(degree);
+    const res = new Array(degree).fill(0);
+    for (const byte of data) {
+      const factor = byte ^ res[0];
+      res.shift();
+      res.push(0);
+      for (let i = 0; i < degree; i++) res[i] ^= gfMul(gen[i + 1], factor);
+    }
+    return res;
+  }
+
+  function formatBits(ec, mask) {
+    const data = (ec << 3) | mask;
+    let rem = data;
+    for (let i = 0; i < 10; i++) {
+      rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    }
+    return ((data << 10) | rem) ^ 0x5412;
+  }
+
+  function chooseVersion(byteLength) {
+    for (let v = 1; v <= 6; v++) {
+      const info = VERSION_INFO[v];
+      const needed = 4 + 8 + byteLength * 8;
+      if (needed <= info.data * info.blocks * 8) return v;
+    }
+    return null;
+  }
+
+  function buildDataCodewords(bytes, version) {
+    const info = VERSION_INFO[version];
+    const totalData = info.data * info.blocks;
+    const bits = [];
+    const push = (value, length) => {
+      for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+    };
+
+    push(4, 4); // byte mode
+    push(bytes.length, 8);
+    for (const byte of bytes) push(byte, 8);
+
+    const maxBits = totalData * 8;
+    const terminator = Math.min(4, maxBits - bits.length);
+    for (let i = 0; i < terminator; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+
+    let padIndex = 0;
+    while (bits.length < maxBits) {
+      push(padIndex++ % 2 === 0 ? 0xec : 0x11, 8);
+    }
+
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let value = 0;
+      for (let j = 0; j < 8; j++) value = (value << 1) | bits[i + j];
+      data.push(value);
+    }
+    return data;
+  }
+
+  function buildFinalCodewords(data, version) {
+    const info = VERSION_INFO[version];
+    const blocks = [];
+    const ecBlocks = [];
+    for (let i = 0; i < info.blocks; i++) {
+      const start = i * info.data;
+      const block = data.slice(start, start + info.data);
+      blocks.push(block);
+      ecBlocks.push(rsRemainder(block, info.ec));
+    }
+
+    const final = [];
+    const maxData = Math.max(...blocks.map((block) => block.length));
+    for (let i = 0; i < maxData; i++) {
+      for (const block of blocks) {
+        if (i < block.length) final.push(block[i]);
+      }
+    }
+    for (let i = 0; i < info.ec; i++) {
+      for (const ec of ecBlocks) final.push(ec[i]);
+    }
+    return final;
+  }
+
+  function createMatrix(version) {
+    const size = 17 + version * 4;
+    const modules = Array.from({ length: size }, () => new Array(size).fill(null));
+
+    const placeFinder = (row, col) => {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const rr = row + r;
+          const cc = col + c;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const dark = inside && (
+            r === 0 || r === 6 || c === 0 || c === 6 ||
+            (r >= 2 && r <= 4 && c >= 2 && c <= 4)
+          );
+          modules[rr][cc] = dark;
+        }
+      }
+    };
+
+    placeFinder(0, 0);
+    placeFinder(0, size - 7);
+    placeFinder(size - 7, 0);
+
+    // Timing patterns
+    for (let i = 8; i < size - 8; i++) {
+      if (modules[6][i] == null) modules[6][i] = i % 2 === 0;
+      if (modules[i][6] == null) modules[i][6] = i % 2 === 0;
+    }
+
+    // Alignment patterns
+    const positions = ALIGN[version] || [];
+    for (const row of positions) {
+      for (const col of positions) {
+        if ((row === 6 && col === 6) ||
+            (row === 6 && col === size - 7) ||
+            (row === size - 7 && col === 6)) continue;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const distance = Math.max(Math.abs(dr), Math.abs(dc));
+            modules[row + dr][col + dc] = distance !== 1;
+          }
+        }
+      }
+    }
+
+    // Reserve format information areas (giá trị điền sau).
+    for (let i = 0; i < 15; i++) {
+      if (i < 6) modules[i][8] = false;
+      else if (i < 8) modules[i + 1][8] = false;
+      else modules[size - 15 + i][8] = false;
+
+      if (i < 8) modules[8][size - i - 1] = false;
+      else if (i < 9) modules[8][15 - i - 1 + 1] = false;
+      else modules[8][15 - i - 1] = false;
+    }
+    modules[size - 8][8] = false; // dark module
+
+    return modules;
+  }
+
+  function placeData(modules, size, data, mask) {
+    let inc = -1;
+    let row = size - 1;
+    let bitIndex = 7;
+    let byteIndex = 0;
+
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (;;) {
+        for (let c = 0; c < 2; c++) {
+          if (modules[row][col - c] == null) {
+            let dark = false;
+            if (byteIndex < data.length) {
+              dark = ((data[byteIndex] >>> bitIndex) & 1) === 1;
+            }
+            if (mask(row, col - c)) dark = !dark;
+            modules[row][col - c] = dark;
+            bitIndex--;
+            if (bitIndex === -1) {
+              byteIndex++;
+              bitIndex = 7;
+            }
+          }
+        }
+        row += inc;
+        if (row < 0 || row >= size) {
+          row -= inc;
+          inc = -inc;
+          break;
+        }
+      }
+    }
+  }
+
+  function placeFormat(modules, size, fmt) {
+    for (let i = 0; i < 15; i++) {
+      const bit = ((fmt >> i) & 1) === 1;
+
+      if (i < 6) modules[i][8] = bit;
+      else if (i < 8) modules[i + 1][8] = bit;
+      else modules[size - 15 + i][8] = bit;
+
+      if (i < 8) modules[8][size - i - 1] = bit;
+      else if (i < 9) modules[8][15 - i - 1 + 1] = bit;
+      else modules[8][15 - i - 1] = bit;
+    }
+    modules[size - 8][8] = true;
+  }
+
+  function makeModules(text) {
+    const bytes = new TextEncoder().encode(text);
+    const version = chooseVersion(bytes.length);
+    if (!version) throw new Error('Nội dung quá dài để tạo mã QR.');
+    const data = buildDataCodewords(bytes, version);
+    const final = buildFinalCodewords(data, version);
+    const modules = createMatrix(version);
+    const size = modules.length;
+    const mask = (row, col) => (row + col) % 2 === 0;
+    placeData(modules, size, final, mask);
+    placeFormat(modules, size, formatBits(1, 0));
+    return modules;
+  }
+
+  function render(container, text, options = {}) {
+    const modules = makeModules(text);
+    const size = modules.length;
+    const moduleSize = options.moduleSize || 6;
+    const quiet = options.quiet == null ? 4 : options.quiet;
+    const total = (size + quiet * 2) * moduleSize;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = total;
+    canvas.height = total;
+    canvas.style.width = options.displaySize ? options.displaySize + 'px' : '100%';
+    canvas.style.height = options.displaySize ? options.displaySize + 'px' : 'auto';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Mã QR: ' + text);
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, total, total);
+    ctx.fillStyle = '#000000';
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (modules[y][x]) {
+          ctx.fillRect((x + quiet) * moduleSize, (y + quiet) * moduleSize, moduleSize, moduleSize);
+        }
+      }
+    }
+
+    container.innerHTML = '';
+    container.appendChild(canvas);
+    return canvas;
+  }
+
+  return { render, makeModules };
+})();
+
+// Cho phép truy cập từ ngoài (window.QR) để tương thích ngược.
+try { window.QR = QR; } catch (e) {}
+
+</script>
+<script>
+/* =========================================================
+   Điểm danh bằng mã thẻ
+   Dùng chung dữ liệu (IndexedDB/localStorage key "state") với app chính.
+   ========================================================= */
+'use strict';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+
+let state = null;
+let entries = [];
+let photoTarget = null;
+// Mã người chơi đang được đổi ảnh từ danh sách "Đã điểm danh".
+let rephotoCode = null;
+/** Mốc version cuối cùng nhận từ server (dùng cho /api/changes). */
+let syncRev = 0;
+/** Mốc "Bỏ tất cả điểm danh" cuối cùng nhận từ server. */
+let syncClearedAt = 0;
+
+/**
+ * Chỉ tải ảnh của những người điểm danh gần nhất.
+ * Mỗi ảnh là data URL đã nằm trong bộ nhớ; gắn hàng nghìn ảnh vào DOM
+ * sẽ khiến điện thoại giải mã hàng trăm MB và bị treo.
+ */
+const AVATAR_LIMIT = 60;
+
+
+/* ---------------- Thông báo ---------------- */
+function setMessage(text, kind = '') {
+  const el = $('#msg');
+  el.textContent = text || '';
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+/* ---------------- Khoá trang (app tắt / quản trị đóng / đang quay) ---------------- */
+let lockReason = '';
+
+/** Hiện đúng một lớp khoá theo lý do; '' = mở trang. */
+function setLock(reason) {
+  lockReason = reason || '';
+  const app = $('#appOffline');
+  const draw = $('#drawingLock');
+  const gate = $('#gateLock');
+  if (app) app.hidden = lockReason !== 'app-offline';
+  if (draw) draw.hidden = lockReason !== 'drawing';
+  if (gate) gate.hidden = lockReason !== 'checkin-closed';
+  // Chỉ khoá nhập khi đang quay, quản trị tạm đóng, hoặc đã chuyển sang chế
+  // độ "báo về nhà an toàn". App tắt vẫn khoá toàn trang bằng lớp phủ nên
+  // không cần vô hiệu hoá thêm.
+  const locked = lockReason === 'drawing'
+    || lockReason === 'checkin-closed'
+    || lockReason === 'safe';
+  const code = $('#code');
+  const ok = $('#ok');
+  if (code) code.disabled = locked;
+  if (ok) ok.disabled = locked;
+}
+
+/** Áp dụng trạng thái máy chủ trả về (drawing/gate/safe) cho các lớp khoá. */
+function applyServerLocks(data) {
+  if (data && data.drawing) return setLock('drawing');
+  // Đã tới giờ báo về nhà an toàn: khoá nhập điểm danh, mở phần báo an toàn.
+  if (data && data.safe && data.safe.active) return setLock('safe');
+  if (data && data.checkInOpen === false && data.gate === 'closed') {
+    return setLock('checkin-closed');
+  }
+  setLock('');
+}
+
+/** App macOS tắt: khoá toàn trang. */
+function setAppOnline(online) {
+  if (!online) { setLock('app-offline'); return; }
+  if (lockReason === 'app-offline') setLock('');
+}
+
+/** Khoá trang khi app đang quay thưởng (phiên điểm danh đã kết thúc). */
+function setDrawing(active) {
+  if (active) { setLock('drawing'); return; }
+  if (lockReason === 'drawing') setLock('');
+}
+
+/** Trả về true nếu đang bị khoá điểm danh (kèm thông báo). */
+function checkInBlocked() {
+  if (lockReason === 'drawing') {
+    setMessage('Phiên điểm danh đã kết thúc — đang quay thưởng. / 签到已结束，正在抽奖。', 'err');
+    return true;
+  }
+  if (lockReason === 'checkin-closed') {
+    setMessage('Điểm danh đang tạm đóng. Vui lòng chờ quản trị mở lại. / 签到已暂停，请等待管理员开启。', 'err');
+    return true;
+  }
+  if (lockReason === 'safe') {
+    setMessage('Phiên điểm danh đã kết thúc. Vui lòng báo “đã về nhà an toàn” bên dưới. / 签到已结束，请在下方报平安。', 'ok');
+    return true;
+  }
+  if (lockReason === 'app-offline') {
+    setMessage('Ứng dụng máy tính chưa mở. / 请在电脑上打开应用后再签到。', 'err');
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- Báo về nhà an toàn ---------------- */
+// Máy chủ quyết định chế độ này đang bật hay chưa (bật tay hoặc hẹn giờ), nên
+// mọi điện thoại đều thấy giống nhau mà không cần tham số trên link.
+let safeState = { active: false, mode: 'off', autoAt: 0, serverNow: 0 };
+let safeShownOnce = false;
+
+/** Cập nhật chế độ báo an toàn từ /api/state hoặc /api/changes. */
+function setSafeState(cfg) {
+  if (!cfg) return;
+  const next = {
+    active: !!cfg.active,
+    mode: String(cfg.mode || 'off'),
+    autoAt: Number(cfg.autoAt) || 0,
+    serverNow: Number(cfg.serverNow) || Date.now()
+  };
+  const becameActive = next.active && !safeState.active;
+  const changed = next.active !== safeState.active
+    || next.mode !== safeState.mode
+    || next.autoAt !== safeState.autoAt;
+  safeState = next;
+  renderSafe();
+  if (!changed) return;
+  // Vừa tới giờ: đưa phần báo an toàn vào tầm nhìn (chỉ một lần mỗi lần mở).
+  if (becameActive && !safeShownOnce) {
+    safeShownOnce = true;
+    const card = $('#safeCard');
+    if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+  }
+}
+
+let safeUiActive = false;
+
+function renderSafe() {
+  const card = $('#safeCard');
+  if (!card) return;
+  const active = !!safeState.active;
+  card.hidden = !active;
+
+  // Chế độ báo an toàn THAY HẲN ô nhập mã điểm danh: ẩn ô điểm danh, nút Áp
+  // dụng, danh sách phiên và trạng thái vị trí để chỉ còn ô báo an toàn.
+  const row = $('#checkinRow');
+  const msg = $('#msg');
+  const foot = $('#foot');
+  const list = $('#list');
+  if (row) row.hidden = active;
+  if (msg) msg.hidden = active;
+  if (foot) foot.hidden = active;
+  if (list) list.hidden = active;
+  const noticeCheckin = $('#noticeCheckin');
+  const noticeSafe = $('#noticeSafe');
+  if (noticeCheckin) noticeCheckin.hidden = active;
+  if (noticeSafe) noticeSafe.hidden = !active;
+  if (active) {
+    const geo = $('#geoStatus');
+    if (geo) geo.hidden = true;
+  } else if (safeUiActive) {
+    // Vừa tắt chế độ báo an toàn: trả lại trạng thái vị trí như cũ.
+    if (typeof renderGeoStatus === 'function') renderGeoStatus();
+  }
+  safeUiActive = active;
+
+  if (!active) return;
+
+  const sub = $('#safeSub');
+  if (sub) {
+    if (safeState.mode === 'auto' && safeState.autoAt) {
+      let time = '';
+      try { time = new Date(safeState.autoAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); } catch (err) { time = ''; }
+      sub.textContent = time ? `Tự động bật lúc ${time}` : 'Đang bật';
+    } else {
+      sub.textContent = 'Đang bật';
+    }
+  }
+
+  // Điền sẵn mã thẻ mà thiết bị này đã dùng để điểm danh (nếu có).
+  const input = $('#safeCode');
+  if (input && !input.value) {
+    const lock = readDeviceLock();
+    if (lock && lock.code) input.value = lock.code;
+  }
+
+  const players = state && Array.isArray(state.players) ? state.players : [];
+  const total = players.filter((p) => !!p.checkedInAt).length;
+  const confirmed = players.filter((p) => Number(p.safeAt) > 0).length;
+  const countEl = $('#safeCount');
+  if (countEl) {
+    countEl.textContent = `Đã báo an toàn: ${confirmed}/${total} người đã điểm danh · 已报平安 ${confirmed}/${total}`;
+  }
+}
+
+function setSafeMessage(text, kind) {
+  const el = $('#safeMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+/** Người đã điểm danh bấm xác nhận "tôi đã về nhà an toàn". */
+async function submitSafe() {
+  if (!safeState.active) return;
+  const input = $('#safeCode');
+  const btn = $('#safeBtn');
+  const code = String((input && input.value) || '').trim();
+  if (!code) {
+    setSafeMessage('Vui lòng nhập mã thẻ. / 请输入卡号。', 'err');
+    if (input) input.focus();
+    return;
+  }
+
+  const players = state && Array.isArray(state.players) ? state.players : [];
+  const player = players.find((p) => normalizeCode(p.code) === normalizeCode(code));
+  if (!player) {
+    setSafeMessage(`Mã ${code} chưa có trong danh sách. Vui lòng liên hệ ban tổ chức. / 卡号不在名单中。`, 'err');
+    return;
+  }
+  if (!player.checkedInAt) {
+    setSafeMessage(`Mã ${code} chưa điểm danh nên không thể báo an toàn. / 该卡号未签到。`, 'err');
+    return;
+  }
+  if (Number(player.safeAt) > 0) {
+    let time = '';
+    try { time = new Date(Number(player.safeAt)).toLocaleTimeString('vi-VN'); } catch (err) { time = ''; }
+    setSafeMessage(`Mã ${code} đã báo an toàn${time ? ' lúc ' + time : ''}. Cảm ơn anh/chị! / 已报平安，谢谢！`, 'ok');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  setSafeMessage('Đang gửi xác nhận… · 正在提交…', '');
+  try {
+    const res = await fetch('/api/safe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: player.code })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json().catch(() => ({}));
+    if (data && data.ok === false) {
+      if (data.error === 'safe-closed') {
+        setSafeState({ active: false, mode: 'off', autoAt: 0 });
+        applyServerLocks({ safe: { active: false } });
+        setSafeMessage('Chế độ báo an toàn đã đóng. / 报平安已关闭。', 'warn');
+      } else if (data.error === 'not-checked-in') {
+        setSafeMessage(`Mã ${code} chưa điểm danh nên không thể báo an toàn. / 该卡号未签到。`, 'err');
+      } else if (data.error === 'not-in-roster') {
+        setSafeMessage(`Mã ${code} chưa có trong danh sách. / 卡号不在名单中。`, 'err');
+      } else {
+        throw new Error(data.error || 'safe failed');
+      }
+      return;
+    }
+
+    const at = Number(data && data.safeAt) || Date.now();
+    player.safeAt = at;
+    renderStats();
+    renderSafe();
+    let time = '';
+    try { time = new Date(at).toLocaleTimeString('vi-VN'); } catch (err) { time = ''; }
+    setSafeMessage(`✓ Đã ghi nhận: ${player.name || code} đã về nhà an toàn${time ? ' lúc ' + time : ''}. Cảm ơn anh/chị!`, 'ok');
+    if (input) input.value = '';
+  } catch (err) {
+    setSafeMessage('Không gửi được xác nhận (mất mạng?). Vui lòng thử lại. / 网络异常，请重试。', 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ---------------- Dữ liệu ---------------- */
+/** Bỏ số 0 ở đầu để so khớp mã (0764173 ↔ 764173). */
+function normalizeCode(value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return '';
+  const stripped = text.replace(/^0+/, '');
+  return stripped || '0';
+}
+
+function dedupePlayers(players) {
+  const indexByCode = new Map();
+  const result = [];
+
+  for (const player of players) {
+    const code = String(player.code || '').trim();
+    if (!code) {
+      result.push(player);
+      continue;
+    }
+    const key = normalizeCode(code);
+
+    if (indexByCode.has(key)) {
+      const index = indexByCode.get(key);
+      const kept = result[index];
+      const keptChecked = kept.checkedInAt || null;
+      const playerChecked = player.checkedInAt || null;
+
+      // Mã có số 0 ở đầu là dạng in trên thẻ: giữ dạng đó để hiển thị.
+      if (!String(kept.code).startsWith('0') && code.startsWith('0')) {
+        kept.code = player.code;
+      }
+      if (!keptChecked && playerChecked) {
+        kept.checkedInAt = playerChecked;
+      } else if (keptChecked && playerChecked && playerChecked < keptChecked) {
+        kept.checkedInAt = playerChecked;
+      }
+      if (!kept.photo && player.photo) kept.photo = player.photo;
+      if (!kept.name && player.name) kept.name = player.name;
+      if (!kept.safeAt && player.safeAt) kept.safeAt = player.safeAt;
+    } else {
+      indexByCode.set(key, result.length);
+      result.push(player);
+    }
+  }
+
+  return result;
+}
+
+async function loadState(onLocal) {
+  const saved = await Store.get('state');
+  state = saved || {
+    version: 1,
+    settings: {},
+    players: [],
+    prizes: [],
+    history: []
+  };
+  if (!Array.isArray(state.players)) state.players = [];
+  if (!Array.isArray(state.prizes)) state.prizes = [];
+  if (!Array.isArray(state.history)) state.history = [];
+  if (!state.settings) state.settings = {};
+
+  // Có dữ liệu lưu trên máy: hiện ngay, không chờ máy chủ (máy chủ có thể
+  // mất 1–3 giây nếu phải đọc lại Google Sheet). Danh sách sẽ được cập nhật
+  // tiếp khi phản hồi máy chủ về.
+  if (onLocal && saved && Array.isArray(saved.players) && saved.players.length) {
+    try { onLocal(); } catch (err) { /* bỏ qua lỗi giao diện tạm thời */ }
+  }
+
+  // Gộp danh sách người chơi từ server (nếu đang chạy server.py).
+  const server = await loadServerState();
+  if (server) {
+    if (server.version > syncRev) syncRev = server.version;
+    // Máy chủ bị khôi phục / đổi Google Sheet: `version` thấp hơn mốc đang giữ
+    // thì hạ mốc, nếu không poll sẽ mãi "không có thay đổi" và trang kẹt dữ liệu cũ.
+    else if (server.version > 0 && server.version < syncRev) syncRev = server.version;
+    setSafeState(server.safe);
+    await applyClearedCheckIns(server.checkInsClearedAt);
+    applyRemovedCodes(server.removedCodes);
+
+    const serverCodes = new Set();
+    for (const sp of server.players) {
+      if (sp && sp.code) serverCodes.add(normalizeCode(sp.code));
+      applyServerPlayer(sp);
+    }
+
+    // Server đang có dữ liệu: xoá những người đã bị xoá bên app (kể cả
+    // trường hợp server cũ chưa kịp ghi nhận danh sách mã đã xoá).
+    if (serverCodes.size) {
+      state.players = state.players.filter((p) => {
+        const code = String(p.code || '').trim();
+        return !code || serverCodes.has(normalizeCode(code));
+      });
+    }
+  }
+
+  state.players = dedupePlayers(state.players);
+  renderStats();
+}
+
+async function loadServerState() {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch('/api/state');
+      const data = await res.json().catch(() => null);
+      // App máy tính đã tắt: khoá toàn bộ trang, không hiện danh sách.
+      if (data && data.error === 'app-offline') {
+        setAppOnline(false);
+        return null;
+      }
+      // Quản trị đang tạm đóng điểm danh: hiện thông báo chờ mở lại.
+      if (data && data.error === 'checkin-closed') {
+        setAppOnline(true);
+        setLock('checkin-closed');
+        return null;
+      }
+      if (res.ok && data && Array.isArray(data.players)) {
+        applyServerLocks(data);
+        return {
+          players: data.players,
+          removedCodes: Array.isArray(data.removedCodes) ? data.removedCodes : [],
+          version: Number(data.version) || 0,
+          checkInsClearedAt: Number(data.checkInsClearedAt) || 0,
+          safe: data.safe || null
+        };
+      }
+    } catch (err) { /* chạy tĩnh thì không có API */ }
+    // Google tạm quá tải lúc đông người: thử lại vài lần trước khi bỏ cuộc.
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 700 + Math.random() * 800));
+    }
+  }
+  return null;
+}
+
+/** Xoá các mã đã bị xoá bên app để trang điểm danh không hiện lại. */
+function applyRemovedCodes(codes) {
+  if (!Array.isArray(codes) || !codes.length) return false;
+  const removed = new Set(codes.map((code) => normalizeCode(code)).filter(Boolean));
+  if (!removed.size) return false;
+  const before = state.players.length;
+  state.players = state.players.filter((p) => !removed.has(normalizeCode(p.code)));
+  return state.players.length !== before;
+}
+
+/**
+ * Áp dụng mốc "Bỏ tất cả điểm danh" từ server:
+ *   - bỏ trạng thái điểm danh cũ trên trang,
+ *   - xoá các lượt còn nằm trong hàng đợi để chúng không được gửi lại
+ *     (đây là nguyên nhân trước đây web "sống lại" người vừa bị xoá).
+ */
+async function applyClearedCheckIns(value) {
+  const at = Number(value) || 0;
+  if (at <= syncClearedAt) return false;
+  syncClearedAt = at;
+  let changed = false;
+  for (const p of state.players) {
+    const ms = Number(p.checkedInAt) || 0;
+    if (ms > 0 && ms <= at) {
+      p.checkedInAt = null;
+      p.safeAt = null;
+      changed = true;
+    }
+  }
+  const before = pendingCheckins.length;
+  pendingCheckins = pendingCheckins.filter((p) => (Number(p.checkedInAt) || 0) > at);
+  if (pendingCheckins.length !== before) await savePendingCheckins();
+  maybeClearDeviceLock();
+  return changed;
+}
+
+/** Giữ tên có dấu của trang khi server trả về đúng tên đó nhưng bị mất dấu. */
+function hasVietnameseDiacritics(value) {
+  return /[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ]/i.test(String(value || ''));
+}
+
+function foldedName(value) {
+  return String(value == null ? '' : value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function shouldKeepLocalName(localName, serverName) {
+  const local = String(localName || '').trim();
+  const server = String(serverName || '').trim();
+  if (!local || !server) return false;
+  if (!hasVietnameseDiacritics(local) || hasVietnameseDiacritics(server)) return false;
+  return foldedName(local) === foldedName(server);
+}
+
+/** Gộp một người chơi từ server; server là nguồn đúng cho trạng thái điểm danh. */
+function applyServerPlayer(sp) {
+  if (!sp || !sp.code) return false;
+  const code = String(sp.code);
+  const key = normalizeCode(code);
+  const local = state.players.find((p) => normalizeCode(p.code) === key);
+  const nextChecked = sp.checkedInAt || null;
+
+  if (local) {
+    let changed = false;
+    // Server trả mã có số 0 đầu: cập nhật lại mã hiển thị trong trang.
+    if (code.startsWith('0') && !String(local.code).startsWith('0')) {
+      local.code = code;
+      changed = true;
+    }
+    if (sp.name && local.name !== sp.name && !shouldKeepLocalName(local.name, sp.name)) {
+      local.name = sp.name;
+      changed = true;
+    }
+    // Ảnh: server là nguồn đúng cho ảnh đã lưu. Nếu server không còn ảnh
+    // (photo rỗng + photoRev = 0) thì xoá ảnh cũ trong IndexedDB — trước đây
+    // trang giữ ảnh cache nên app xoá ảnh mà trang vẫn hiện.
+    const serverPhoto = String(sp.photo || '');
+    const serverPhotoRev = Number(sp.photoRev) || 0;
+    if (serverPhoto) {
+      if (local.photo !== serverPhoto && !String(local.photo || '').startsWith('data:image/')) {
+        local.photo = serverPhoto;
+        changed = true;
+      }
+      local.photoRev = serverPhotoRev;
+    } else if (serverPhotoRev === 0) {
+      if (local.photo && !String(local.photo).startsWith('data:image/')) {
+        local.photo = '';
+        changed = true;
+      }
+      local.photoRev = 0;
+    }
+    if ((local.checkedInAt || null) !== nextChecked) {
+      // Chưa gửi được lên máy chủ: giữ nguyên để không mất lượt điểm danh.
+      if (!nextChecked && isPendingCheckin(local.code)) {
+        return changed;
+      }
+      local.checkedInAt = nextChecked;
+      changed = true;
+    }
+    // Mốc báo an toàn chỉ tăng, không xoá từ phía máy chủ (trừ khi bị "Bỏ tất
+    // cả điểm danh" — xử lý riêng trong applyClearedCheckIns).
+    const nextSafe = Number(sp.safeAt) || 0;
+    if (nextSafe > 0 && (Number(local.safeAt) || 0) !== nextSafe) {
+      local.safeAt = nextSafe;
+      changed = true;
+    }
+    return changed;
+  }
+
+  state.players.push({
+    id: sp.id || uid(),
+    code,
+    name: sp.name || '',
+    photo: sp.photo || '',
+    photoRev: Number(sp.photoRev) || 0,
+    checkedInAt: nextChecked,
+    safeAt: Number(sp.safeAt) || null
+  });
+  return true;
+}
+
+/** Cập nhật từ server khi trang đang mở (ví dụ app xoá điểm danh / xoá người chơi). */
+
+/* ---------------- Hàng đợi điểm danh chưa gửi được lên máy chủ ----------------
+   Trước đây nếu POST /api/checkin lỗi (mất mạng, Apps Script quá tải) thì lượt
+   điểm danh chỉ nằm trong trình duyệt: trang vẫn hiện người đã điểm danh nhưng
+   app trên máy tính không thấy. Nay lượt đó được giữ trong hàng đợi và tự gửi
+   lại cho tới khi thành công. */
+const PENDING_KEY = 'pendingCheckins';
+let pendingCheckins = [];
+let flushingPending = false;
+let lastPendingFlushAt = 0;
+// Lỗi vĩnh viễn: gửi lại bao nhiêu lần cũng không thành công (người không còn
+// trong danh sách, mã sai…). Trước đây các lượt này nằm mãi trong hàng đợi và
+// trang vẫn hiện "đang điểm danh" trên máy đó — nay bỏ hẳn để trang khớp máy chủ.
+const PERMANENT_CHECKIN_ERRORS = new Set([
+  'not-in-roster', 'missing code', 'missing-code', 'not found', 'not-found',
+  'invalid-code', 'invalid code', 'photo-required'
+]);
+// Lượt chờ quá lâu (24 giờ) thì bỏ: máy chủ đã coi là cũ.
+const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// Khi máy chủ quá tải, mỗi điện thoại chờ lâu dần (4s → 8s → … → 60s) kèm
+// nhiễu ngẫu nhiên, tránh hàng trăm máy cùng dội lại một lúc.
+let pendingBackoffMs = 4000;
+
+function pendingKeyOf(code) {
+  return String(code || '').trim().replace(/^0+/, '');
+}
+
+function isPendingCheckin(code) {
+  const key = pendingKeyOf(code);
+  return pendingCheckins.some((p) => pendingKeyOf(p.code) === key);
+}
+
+async function loadPendingCheckins() {
+  try {
+    const saved = await Store.get(PENDING_KEY);
+    pendingCheckins = Array.isArray(saved) ? saved : [];
+  } catch (err) {
+    pendingCheckins = [];
+  }
+}
+
+async function savePendingCheckins() {
+  try { await Store.set(PENDING_KEY, pendingCheckins); } catch (err) { /* bỏ qua */ }
+}
+
+function queuePendingCheckin(payload) {
+  const key = pendingKeyOf(payload.code);
+  pendingCheckins = pendingCheckins.filter((p) => pendingKeyOf(p.code) !== key);
+  // Ghi lại thời điểm xếp hàng để bỏ được lượt kẹt quá lâu.
+  pendingCheckins.push({ ...payload, queuedAt: Date.now() });
+}
+
+/**
+ * Bỏ các lượt không thể gửi (người đã bị xoá khỏi danh sách, quá hạn…):
+ * xoá khỏi hàng đợi **và** bỏ trạng thái "đang điểm danh" trên trang để
+ * không còn hiện một người mà máy chủ không có.
+ */
+async function dropStuckCheckins(items) {
+  if (!Array.isArray(items) || !items.length) return;
+  const keys = new Set(items.map((p) => pendingKeyOf(p.code)).filter(Boolean));
+  if (!keys.size) return;
+  pendingCheckins = pendingCheckins.filter((p) => !keys.has(pendingKeyOf(p.code)));
+  await savePendingCheckins();
+  let changed = false;
+  for (const p of state.players) {
+    if (keys.has(pendingKeyOf(p.code)) && p.checkedInAt) {
+      p.checkedInAt = null;
+      changed = true;
+    }
+  }
+  if (changed) renderStats();
+  setMessage(
+    `Đã bỏ ${keys.size} lượt điểm danh không gửi được (người không còn trong danh sách). / 已丢弃 ${keys.size} 条签到。`,
+    'err'
+  );
+}
+
+async function clearPendingCheckin(code) {
+  const key = pendingKeyOf(code);
+  const before = pendingCheckins.length;
+  pendingCheckins = pendingCheckins.filter((p) => pendingKeyOf(p.code) !== key);
+  if (pendingCheckins.length !== before) await savePendingCheckins();
+}
+
+async function postCheckin(payload) {
+  const res = await fetch('/api/checkin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = new Error('HTTP ' + res.status);
+    // 413: payload (thường là ảnh) vượt giới hạn của Vercel — gửi lại vô ích,
+    // phải báo đúng lý do cho người dùng thay vì "mạng yếu".
+    if (res.status === 413) err.code = 'payload-too-large';
+    // 4xx (trừ 408/425/429) là lỗi vĩnh viễn: gửi lại cũng không được.
+    if (res.status >= 400 && res.status < 500 && ![408, 425, 429].includes(res.status)) {
+      err.permanent = true;
+    }
+    throw err;
+  }
+  let data = {};
+  try { data = await res.json(); } catch (err) { data = {}; }
+  // App đang quay thưởng: giữ lượt này trong hàng đợi và khoá trang.
+  if (data && data.error === 'drawing') {
+    setDrawing(true);
+    throw new Error('drawing');
+  }
+  // Quản trị tạm đóng hoặc app vừa tắt: khoá trang, giữ lượt trong hàng đợi.
+  if (data && data.error === 'checkin-closed') {
+    setLock('checkin-closed');
+    throw new Error('checkin-closed');
+  }
+  if (data && data.error === 'app-offline') {
+    setLock('app-offline');
+    throw new Error('app-offline');
+  }
+  // Server báo bận (đang khoá ghi Sheet) hoặc lỗi khác: giữ lại trong hàng đợi
+  // để tự gửi lại, tránh mất lượt điểm danh khi đông người.
+  if (data && data.ok === false) {
+    const err = new Error(data.error || 'checkin failed');
+    if (PERMANENT_CHECKIN_ERRORS.has(String(data.error || '').toLowerCase())) {
+      err.permanent = true;
+    }
+    throw err;
+  }
+  return data;
+}
+
+/** Gửi lại các lượt điểm danh còn thiếu trên máy chủ. */
+/**
+ * Máy chủ báo người này đã điểm danh (thường do máy khác điểm danh trước).
+ * Lấy đúng thời điểm của máy chủ để hai trang hiển thị giống nhau — trước đây
+ * trang giữ giờ của máy này nên giờ hiện trên hai link lệch nhau.
+ */
+function adoptServerCheckIn(data, payload) {
+  if (!data || !data.alreadyCheckedIn || !data.player || !payload) return false;
+  const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(payload.code));
+  if (!player) return false;
+  let changed = false;
+  const serverAt = Number(data.player.checkedInAt) || 0;
+  if (serverAt > 0 && player.checkedInAt !== serverAt) {
+    player.checkedInAt = serverAt;
+    changed = true;
+  }
+  if (data.player.photo && player.photo !== data.player.photo) {
+    player.photo = data.player.photo;
+    changed = true;
+  }
+  return changed;
+}
+
+async function flushPendingCheckins(force) {
+  if (!state || flushingPending || !pendingCheckins.length) return;
+  const now = Date.now();
+  const wait = Math.min(60000, pendingBackoffMs) * (0.75 + Math.random() * 0.5);
+  if (!force && now - lastPendingFlushAt < wait) return;
+  lastPendingFlushAt = now;
+  flushingPending = true;
+  let sent = 0;
+  let dropped = 0;
+  const remaining = [];
+
+  // Bỏ các lượt quá cũ (24 giờ): gửi lại cũng bị máy chủ coi là đã xoá.
+  const expired = pendingCheckins.filter((p) => {
+    const at = Number(p.queuedAt || p.checkedInAt) || 0;
+    return at > 0 && now - at > PENDING_MAX_AGE_MS;
+  });
+  if (expired.length) {
+    await dropStuckCheckins(expired);
+    dropped += expired.length;
+  }
+
+  // Gửi song song 6 lượt một lúc thay vì nối tiếp: hàng đợi dài (mạng yếu,
+  // nhiều người điểm danh cùng lúc) không phải chờ từng request.
+  const queue = pendingCheckins.slice();
+  let cursor = 0;
+  async function worker() {
+    while (cursor < queue.length) {
+      const payload = queue[cursor++];
+      try {
+        const data = await postCheckin(payload);
+        // Người này đã được máy khác điểm danh: đồng bộ đúng thời điểm máy chủ.
+        adoptServerCheckIn(data, payload);
+        sent += 1;
+      } catch (err) {
+        // Lỗi vĩnh viễn (người không còn trong danh sách, mã sai…): bỏ hẳn,
+        // nếu không trang sẽ kẹt hiện "1 người đang điểm danh" mãi mãi.
+        if (err && err.permanent) {
+          await dropStuckCheckins([payload]);
+          dropped += 1;
+        } else {
+          remaining.push(payload);
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, worker));
+  pendingCheckins = remaining;
+  await savePendingCheckins();
+  flushingPending = false;
+  if (remaining.length) {
+    pendingBackoffMs = Math.min(60000, pendingBackoffMs * 2);
+  } else {
+    pendingBackoffMs = 4000;
+  }
+  if (sent) {
+    renderStats();
+    setMessage(`Đã gửi lại ${sent} lượt điểm danh lên máy chủ. / 已重新上传 ${sent} 条签到。`, 'ok');
+  } else if (dropped) {
+    renderStats();
+  }
+  if (pendingCheckins.length) {
+    setMessage(
+      `Có ${pendingCheckins.length} lượt điểm danh CHƯA gửi được lên máy chủ (mất mạng?). Trang sẽ tự thử lại. / 有 ${pendingCheckins.length} 条签到尚未上传。`,
+      'err'
+    );
+  }
+}
+
+async function pollServer() {
+  if (!state) return;
+  if (document.visibilityState === 'hidden') return;
+  try {
+    const res = await fetch(`/api/changes?since=${syncRev}`);
+    const data = await res.json().catch(() => null);
+    // App máy tính vừa tắt: khoá trang ngay, không để danh sách đọc được.
+    if (data && data.error === 'app-offline') {
+      setAppOnline(false);
+      return;
+    }
+    if (data && data.error === 'checkin-closed') {
+      setAppOnline(true);
+      setLock('checkin-closed');
+      return;
+    }
+    if (!res.ok) return;
+    setSafeState(data.safe);
+    applyServerLocks(data);
+    if (Number(data.version) > syncRev) syncRev = Number(data.version);
+    else if (Number(data.version) > 0 && Number(data.version) < syncRev) syncRev = Number(data.version);
+
+    let changed = await applyClearedCheckIns(data.checkInsClearedAt);
+    if (applyRemovedCodes(data.removedCodes)) changed = true;
+    if (Array.isArray(data.players)) {
+      for (const sp of data.players) {
+        if (applyServerPlayer(sp)) changed = true;
+      }
+    }
+    if (changed) {
+      state.players = dedupePlayers(state.players);
+      renderStats();
+    }
+    maybeClearDeviceLock();
+  } catch (err) { /* server chưa chạy */ }
+}
+
+/**
+ * Đối soát toàn bộ danh sách với máy chủ (30 giây/lần, và khi quay lại tab).
+ *
+ * Vì sao cần: mỗi lượt poll chỉ hỏi phần thay đổi kể từ `syncRev`. Nếu máy này
+ * đã nhảy tới một `rev` cao hơn dấu xoá (tombstone) — ví dụ app đẩy danh sách
+ * cùng lúc với lệnh xoá — thì dấu xoá đó không bao giờ được trả về nữa và
+ * người đã xoá trên app vẫn còn trên trang. Đối soát lại toàn bộ sẽ dọn sạch.
+ */
+async function resyncFullState() {
+  if (!state || document.visibilityState === 'hidden') return;
+  try {
+    const res = await fetch('/api/state');
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !Array.isArray(data.players)) return;
+    setSafeState(data.safe);
+    applyServerLocks(data);
+    if (Number(data.version) > syncRev) syncRev = Number(data.version);
+
+    let changed = await applyClearedCheckIns(data.checkInsClearedAt);
+    if (applyRemovedCodes(data.removedCodes)) changed = true;
+
+    const serverCodes = new Set();
+    for (const sp of data.players) {
+      if (sp && sp.code) serverCodes.add(normalizeCode(sp.code));
+      if (applyServerPlayer(sp)) changed = true;
+    }
+    // Danh sách trên máy chủ là chuẩn: bỏ người không còn ở đó.
+    if (serverCodes.size) {
+      const before = state.players.length;
+      state.players = state.players.filter((p) => {
+        const code = String(p.code || '').trim();
+        return !code || serverCodes.has(normalizeCode(code));
+      });
+      if (state.players.length !== before) changed = true;
+    }
+    if (changed) {
+      state.players = dedupePlayers(state.players);
+      renderStats();
+    }
+  } catch (err) { /* mạng yếu: lần sau thử lại */ }
+}
+
+function checkedInCount() {
+  return state.players.filter((p) => !!p.checkedInAt).length;
+}
+function renderStats() {
+  $('#count').textContent = `Đã điểm danh: ${checkedInCount()}/${state.players.length}`;
+  renderCheckedIn();
+  renderRoster();
+  renderSafe();
+}
+
+/* ---------------- Danh sách người chơi ---------------- */
+function renderRoster() {
+  const box = $('#rosterList');
+  if (!box) return;
+
+  const total = state.players.filter((p) => !!String(p.code || '').trim()).length;
+  const countEl = $('#rosterCount');
+  if (countEl) countEl.textContent = `(${total})`;
+
+  const query = ($('#rosterSearch')?.value || '').trim().toLowerCase();
+  const players = state.players
+    .filter((p) => !!String(p.code || '').trim())
+    .filter((p) => {
+      if (!query) return true;
+      return String(p.name || '').toLowerCase().includes(query)
+        || String(p.code || '').includes(query);
+    })
+    // Người chưa điểm danh lên trước, rồi theo tên.
+    .sort((a, b) => {
+      const done = (a.checkedInAt ? 1 : 0) - (b.checkedInAt ? 1 : 0);
+      if (done !== 0) return done;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    });
+
+  if (!players.length) {
+    box.innerHTML = '<p class="roster-empty">Không tìm thấy ai. / 没有找到。</p>';
+    return;
+  }
+
+  // Danh sách này chỉ để xem: không bấm được để điểm danh.
+  box.innerHTML = players.map((p) => {
+    const done = !!p.checkedInAt;
+    const waiting = done && isPendingCheckin(p.code);
+    const safe = Number(p.safeAt) > 0;
+    const status = done
+      ? (waiting ? '⏳ Đang gửi…' : (safe ? '✓ Đã điểm danh · 🏠 an toàn' : '✓ Đã điểm danh'))
+      : 'Chưa điểm danh';
+    return `
+      <div class="roster-row${done ? ' done' : ''}" data-code="${escapeHtml(p.code || '')}">
+        ${avatarHtml(p, 'roster-avatar')}
+        <span class="roster-name">${escapeHtml(p.name || '—')}</span>
+        <span class="roster-code">${escapeHtml(p.code)}</span>
+        <span class="roster-status">${status}</span>
+        <button class="roster-rephoto" data-act="rephoto" data-code="${escapeHtml(p.code || '')}"
+                title="Thêm / đổi ảnh cho người này" aria-label="Thêm hoặc đổi ảnh">&#128247;</button>
+      </div>`;
+  }).join('');
+}
+
+function renderCheckedIn() {
+  const box = $('#checkedList');
+  if (!box) return;
+
+  const players = state.players
+    .filter((p) => !!p.checkedInAt)
+    // Người điểm danh mới nhất lên đầu; người điểm danh trước tự đẩy xuống dưới.
+    .sort((a, b) => (b.checkedInAt || 0) - (a.checkedInAt || 0));
+
+  if (!players.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="checked-head">
+      <span>Đã điểm danh (${players.length}) · 已签到</span>
+      <span class="checked-hint">Theo thứ tự điểm danh · 按签到顺序</span>
+    </div>
+    <div class="checked-items">
+      ${players.map((p, i) => `
+        <div class="checked-row" data-code="${escapeHtml(p.code || '')}">
+          ${avatarHtml(p, 'checked-avatar', i < AVATAR_LIMIT)}
+          <span class="checked-index">${i + 1}</span>
+          <span class="checked-name">${escapeHtml(p.name || '—')}</span>
+          <span class="checked-code">${escapeHtml(p.code || '')}</span>
+          <span class="checked-time">${p.checkedInAt ? new Date(p.checkedInAt).toLocaleTimeString('vi-VN') : ''}</span>
+          ${isPendingCheckin(p.code)
+            ? '<span class="checked-state wait">⏳ Đang gửi…</span>'
+            : '<span class="checked-state ok">✓ Đã áp dụng</span>'}
+          ${Number(p.safeAt) > 0 ? '<span class="checked-state ok safe-badge" title="Đã báo về nhà an toàn">🏠 an toàn</span>' : ''}
+          <button class="checked-rephoto" data-act="rephoto" title="Thay ảnh người đã điểm danh"
+                  style="border:0;background:transparent;color:#38bdf8;font-size:16px;line-height:1;padding:2px 8px;cursor:pointer">&#128247;</button>
+          <button class="checked-resend" data-act="resend" title="Gửi lại lượt điểm danh này lên máy chủ (khi app chưa thấy)"
+                  style="border:0;background:transparent;color:#fbbf24;font-size:16px;line-height:1;padding:2px 8px;cursor:pointer">&#8635;</button>
+        </div>`).join('')}
+    </div>`;
+}
+
+/** Ảnh thu nhỏ của người chơi; không có ảnh (hoặc quá giới hạn) thì hiện chữ cái đầu. */
+function avatarHtml(player, className, includePhoto = true) {
+  const src = includePhoto ? String(player.photo || '') : '';
+  if (src) {
+    return `<span class="${className}"><img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async"></span>`;
+  }
+  const initial = escapeHtml((String(player.name || '?').trim().charAt(0) || '?').toUpperCase());
+  return `<span class="${className} ${className}-empty">${initial}</span>`;
+}
+
+/* ---------------- Danh sách phiên điểm danh ---------------- */
+// Hướng dẫn song ngữ trên MỘT dòng, chặn trình duyệt tự dịch (notranslate + translate="no").
+const EMPTY_NOTICE = `
+  <div class="empty notranslate" translate="no">
+    <p class="notice-vi">Nhập mã thẻ rồi nhấn <b>OK</b>, sau đó bấm <b>Áp dụng</b> để xác nhận điểm danh. Danh sách chỉ để xem.<span class="notice-zh notranslate" translate="no"> · 输入卡号后按 <b>OK</b>，再按 <b>应用</b> 完成签到。名单仅供查看。</span></p>
+  </div>`;
+
+function render() {
+  const list = $('#list');
+  if (!list) return;
+  if (!entries.length) {
+    list.innerHTML = EMPTY_NOTICE;
+  } else {
+    list.innerHTML = entries.map((e) => {
+      const initial = escapeHtml((String(e.name || '?').trim().charAt(0) || '?').toUpperCase());
+      return `
+      <div class="entry" data-id="${e.id}">
+        <div class="photo" aria-hidden="true">
+          ${e.photo ? `<img src="${escapeHtml(e.photo)}" alt="">` : `<span>${initial}</span>`}
+        </div>
+        <div class="entry-main">
+          <div class="entry-top">
+            <span class="entry-code">${escapeHtml(e.code)}</span>
+            <span class="badge old">Đã có trong danh sách · 已在名单</span>
+          </div>
+          <div class="entry-name">${escapeHtml(e.name || '—')}</div>
+        </div>
+        <button class="entry-photo" data-act="entry-photo" title="Chọn / đổi ảnh cho người này"
+                aria-label="Chọn hoặc đổi ảnh">&#128247;</button>
+        <button class="del" data-act="drop" title="Bỏ khỏi phiên này (không xoá khỏi danh sách)" aria-label="Bỏ khỏi phiên này">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  $('#pending').textContent = `${entries.length} người trong phiên điểm danh · 本次 ${entries.length} 人`;
+  $('#apply').disabled = entries.length === 0;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ---------------- Phạm vi điểm danh theo vị trí thiết bị ---------------- */
+const GEO_KEY = 'checkinGeoFence';
+const DEVICE_ID_KEY = 'checkinDeviceId';
+const DEVICE_LOCK_KEY = 'checkinDeviceLock';
+const DEFAULT_GEO_RADIUS = 500;
+
+let geoConfig = null;
+let geoPosition = null;
+let geoError = '';
+let geoChecking = false;
+let geoPending = null;
+
+/** Chuẩn hoá cấu hình phạm vi nhận từ URL hoặc localStorage. */
+function sanitizeGeoConfig(input) {
+  const hasLat = input != null && input.lat !== null && input.lat !== undefined;
+  const hasLng = input != null && input.lng !== null && input.lng !== undefined;
+  const lat = Number(input && input.lat);
+  const lng = Number(input && input.lng);
+  const radius = Number(input && input.radius);
+  const valid = hasLat && hasLng
+    && Number.isFinite(lat) && Number.isFinite(lng)
+    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  return {
+    enabled: !!(input && input.enabled) && valid,
+    lat: valid ? lat : null,
+    lng: valid ? lng : null,
+    radius: Number.isFinite(radius) ? Math.min(5000, Math.max(50, radius)) : DEFAULT_GEO_RADIUS,
+    updatedAt: Number(input && input.updatedAt) || 0
+  };
+}
+
+/**
+ * Đọc phạm vi do quản trị đặt: ưu tiên tham số trên link QR
+ * (?g=1&la=…&lo=…&r=500), sau đó tới localStorage của máy đang mở.
+ */
+function readGeoConfig() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.has('g') || params.has('la') || params.has('lo')) {
+      const cfg = sanitizeGeoConfig({
+        enabled: params.get('g') !== '0',
+        lat: params.get('la'),
+        lng: params.get('lo'),
+        radius: params.get('r'),
+        updatedAt: 0
+      });
+      try { localStorage.setItem(GEO_KEY, JSON.stringify(cfg)); } catch (err) { /* bỏ qua */ }
+      return cfg;
+    }
+    const raw = localStorage.getItem(GEO_KEY);
+    return raw ? sanitizeGeoConfig(JSON.parse(raw)) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function geoActive() {
+  return !!(geoConfig && geoConfig.enabled
+    && Number.isFinite(geoConfig.lat) && Number.isFinite(geoConfig.lng));
+}
+
+/** Khoảng cách (mét) giữa hai toạ độ theo công thức Haversine. */
+function distanceMeters(lat1, lng1, lat2, lng2) {
+  const toRad = (v) => (Number(v) * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function geoLimitText() {
+  return `${Math.round(geoConfig.radius)} m`;
+}
+
+function geoPositionDistance() {
+  if (!geoPosition || !geoActive()) return null;
+  return distanceMeters(geoPosition.lat, geoPosition.lng, geoConfig.lat, geoConfig.lng);
+}
+
+function geoAllowed() {
+  if (!geoActive()) return true;
+  const d = geoPositionDistance();
+  return d !== null && d <= geoConfig.radius;
+}
+
+function geoErrorText(err) {
+  const code = err && err.code;
+  if (code === 1) return 'Bạn chưa cho phép truy cập vị trí. Hãy bật quyền vị trí cho trang này trong trình duyệt.';
+  if (code === 2) return 'Không xác định được vị trí (GPS yếu hoặc định vị đang tắt).';
+  if (code === 3) return 'Hết thời gian lấy vị trí. Hãy thử lại.';
+  return (err && err.message) || 'Không lấy được vị trí thiết bị.';
+}
+
+function renderGeoStatus() {
+  const el = $('#geoStatus');
+  if (!el) return;
+  if (!geoActive()) {
+    el.hidden = true;
+    el.className = 'geo-status';
+    el.innerHTML = '';
+    return;
+  }
+  el.hidden = false;
+
+  let cls = 'geo-status check';
+  let html = '';
+  if (geoChecking) {
+    html = '📍 Đang kiểm tra vị trí của thiết bị… / 正在检查设备位置…';
+  } else if (!geoPosition) {
+    cls = 'geo-status err';
+    html = `⚠ ${escapeHtml(geoError || 'Chưa xác định được vị trí thiết bị.')} Không thể điểm danh khi chưa có vị trí.`;
+  } else {
+    const d = geoPositionDistance();
+    const accuracy = Math.max(0, Math.round(Number(geoPosition.accuracy) || 0));
+    const accuracyText = accuracy ? ` Sai số ±${accuracy} m.` : '';
+    if (d <= geoConfig.radius) {
+      cls = 'geo-status ok';
+      html = `✓ Vị trí hợp lệ: cách điểm tổ chức ${Math.round(d)} m (giới hạn ${geoLimitText()}).${accuracyText}`;
+    } else {
+      cls = 'geo-status err';
+      html = `⚠ Thiết bị đang cách điểm tổ chức ${Math.round(d)} m — ngoài phạm vi ${geoLimitText()}. Vui lòng đến gần địa điểm tổ chức.${accuracyText}`;
+    }
+  }
+  if (!geoChecking) {
+    html += ' <button type="button" class="geo-retry" data-geo-retry>Kiểm tra lại / 重试</button>';
+  }
+  el.className = cls;
+  el.innerHTML = html;
+}
+
+/** Lấy vị trí hiện tại của thiết bị (dùng lại kết quả mới hơn 30 giây). */
+function refreshGeoPosition(force) {
+  if (!geoActive()) {
+    renderGeoStatus();
+    return Promise.resolve(true);
+  }
+  if (geoPending) return geoPending;
+  if (!force && geoPosition && Date.now() - geoPosition.at < 30000) {
+    renderGeoStatus();
+    return Promise.resolve(geoAllowed());
+  }
+  if (!navigator.geolocation) {
+    geoPosition = null;
+    geoChecking = false;
+    geoError = 'Trình duyệt này không hỗ trợ định vị.';
+    renderGeoStatus();
+    return Promise.resolve(false);
+  }
+
+  geoChecking = true;
+  geoError = '';
+  renderGeoStatus();
+  geoPending = new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = pos.coords;
+        geoPosition = {
+          lat: coords.latitude,
+          lng: coords.longitude,
+          accuracy: coords.accuracy,
+          at: Date.now()
+        };
+        geoChecking = false;
+        geoError = '';
+        renderGeoStatus();
+        resolve(geoAllowed());
+      },
+      (err) => {
+        geoPosition = null;
+        geoChecking = false;
+        geoError = geoErrorText(err);
+        renderGeoStatus();
+        resolve(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: force ? 0 : 60000 }
+    );
+  }).finally(() => { geoPending = null; });
+  return geoPending;
+}
+
+/** Chặn điểm danh nếu thiết bị ngoài phạm vi hoặc chưa có vị trí. */
+async function ensureGeoAllowed(force) {
+  if (!geoActive()) return true;
+  await refreshGeoPosition(force);
+  if (geoAllowed()) return true;
+  const d = geoPositionDistance();
+  setMessage(
+    d !== null
+      ? `Vị trí của thiết bị cách điểm tổ chức ${Math.round(d)} m — ngoài phạm vi ${geoLimitText()}. Không thể điểm danh. / 设备不在签到范围内。`
+      : `${geoError || 'Chưa xác định được vị trí thiết bị.'} Không thể điểm danh. / 无法获取位置，不能签到。`,
+    'err'
+  );
+  return false;
+}
+
+/** Toạ độ gửi kèm lượt điểm danh (máy chủ có thể dùng để đối chiếu sau này). */
+function geoPayload() {
+  if (!geoPosition) return {};
+  return {
+    lat: Number(geoPosition.lat.toFixed(6)),
+    lng: Number(geoPosition.lng.toFixed(6)),
+    accuracy: Math.round(Number(geoPosition.accuracy) || 0)
+  };
+}
+
+/** Gắn phạm vi vào link QR để mọi điện thoại quét được cùng cấu hình. */
+function withGeoParams(url) {
+  if (!geoConfig) return url;
+  try {
+    const next = new URL(url, location.href);
+    next.searchParams.set('g', geoConfig.enabled ? '1' : '0');
+    if (Number.isFinite(geoConfig.lat) && Number.isFinite(geoConfig.lng)) {
+      next.searchParams.set('la', Number(geoConfig.lat).toFixed(6));
+      next.searchParams.set('lo', Number(geoConfig.lng).toFixed(6));
+    }
+    next.searchParams.set('r', String(Math.round(geoConfig.radius || DEFAULT_GEO_RADIUS)));
+    return next.toString();
+  } catch (err) {
+    return url;
+  }
+}
+
+/** Mã thiết bị: chỉ lưu trên máy này, dùng để chặn điểm danh nhiều mã. */
+function deviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = 'dev-' + uid();
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch (err) {
+    return '';
+  }
+}
+
+function readDeviceLock() {
+  try {
+    const raw = localStorage.getItem(DEVICE_LOCK_KEY);
+    if (!raw) return null;
+    const lock = JSON.parse(raw);
+    return lock && lock.code ? lock : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function writeDeviceLock(code) {
+  if (!code) return;
+  try {
+    localStorage.setItem(DEVICE_LOCK_KEY, JSON.stringify({
+      code: String(code),
+      at: Date.now(),
+      clearedAt: Number(syncClearedAt) || 0
+    }));
+  } catch (err) { /* bỏ qua */ }
+}
+
+function clearDeviceLock() {
+  try { localStorage.removeItem(DEVICE_LOCK_KEY); } catch (err) { /* bỏ qua */ }
+}
+
+/**
+ * Mỗi thiết bị chỉ điểm danh cho một mã trong buổi.
+ * Khoá tự mở khi quản trị "Bỏ tất cả điểm danh" hoặc bỏ điểm danh đúng mã đó.
+ */
+function maybeClearDeviceLock() {
+  const lock = readDeviceLock();
+  if (!lock) return;
+  if (Number(syncClearedAt) > Number(lock.clearedAt || 0)) {
+    clearDeviceLock();
+    return;
+  }
+  if (!state || !Array.isArray(state.players)) return;
+  const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(lock.code));
+  if (!player) {
+    clearDeviceLock();
+    return;
+  }
+  if (!player.checkedInAt && !isPendingCheckin(player.code)) clearDeviceLock();
+}
+
+/* ---------------- Nhập mã thẻ ---------------- */
+async function submitCode() {
+  if (checkInBlocked()) return;
+  const input = $('#code');
+  const code = input.value.trim();
+  if (!code) {
+    setMessage('Vui lòng nhập mã thẻ. / 请输入卡号。', 'err');
+    input.focus();
+    return;
+  }
+  if (entries.some((e) => normalizeCode(e.code) === normalizeCode(code))) {
+    setMessage(`Mã ${code} đã có trong danh sách điểm danh. / 卡号 ${code} 已在本次签到列表中。`, 'warn');
+    input.select();
+    return;
+  }
+
+  const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(code));
+  if (!player) {
+    // Người lạ không được tự thêm vào danh sách: chỉ quản trị mới sửa được.
+    setMessage(
+      `Mã ${code} chưa có trong danh sách. Vui lòng liên hệ quản trị. / 卡号 ${code} 不在名单中，请联系管理员。`,
+      'err'
+    );
+    input.select();
+    return;
+  }
+  if (player.checkedInAt) {
+    const time = new Date(player.checkedInAt).toLocaleTimeString('vi-VN');
+    setMessage(`Mã ${code} đã điểm danh lúc ${time}. / 卡号 ${code} 已于 ${time} 签到。`, 'warn');
+    input.select();
+    return;
+  }
+
+  // Mỗi thiết bị chỉ điểm danh cho một mã trong buổi. Không cho nhập mã
+  // của người khác trên cùng một điện thoại.
+  maybeClearDeviceLock();
+  const lock = readDeviceLock();
+  if (lock && normalizeCode(lock.code) !== normalizeCode(code)) {
+    setMessage(
+      `Thiết bị này đã điểm danh cho mã ${lock.code}. Không thể dùng mã của người khác trên cùng thiết bị. / 此设备已为卡号 ${lock.code} 签到，不能再用他人的卡号签到。`,
+      'err'
+    );
+    input.select();
+    return;
+  }
+
+  // Thiết bị phải nằm trong phạm vi ban tổ chức đã chọn trên bản đồ.
+  if (geoActive() && !(await ensureGeoAllowed(false))) {
+    input.select();
+    return;
+  }
+
+  entries.unshift({
+    id: uid(),
+    playerID: player.id,
+    code: player.code,
+    name: player.name || '',
+    photo: player.photo || '',
+    isNew: false
+  });
+  setMessage(
+    `Đã thêm ${player.name || code} vào phiên. Bấm Áp dụng để xác nhận. / 已添加 ${player.name || code}，按“应用”确认。`,
+    'ok'
+  );
+
+  input.value = '';
+  input.focus();
+  render();
+}
+
+/* ---------------- Ảnh ---------------- */
+// Vercel từ chối payload lớn hơn ~4,5 MB (413 FUNCTION_PAYLOAD_TOO_LARGE), nên
+// giữ payload dưới 3,5 MB. Ảnh nén 640px thường chỉ 50–150 KB; nếu vẫn lớn hơn
+// thì tự hạ dần kích thước + chất lượng cho tới khi vừa, thay vì bắt người dùng
+// tự sửa ảnh.
+const MAX_PHOTO_PAYLOAD_BYTES = 3.5 * 1024 * 1024;
+
+// Các nấc nén thử lần lượt: nấc đầu là mặc định, các nấc sau chỉ dùng khi ảnh
+// vẫn vượt giới hạn. 160px vẫn đủ nhận diện khuôn mặt trên màn hình điểm danh.
+const PHOTO_COMPRESS_STEPS = [
+  [1024, 0.85],
+  [800, 0.8],
+  [640, 0.75],
+  [480, 0.7],
+  [360, 0.62],
+  [240, 0.55],
+  [160, 0.5]
+];
+
+// Ảnh điểm danh có khi được chiếu lên màn hình lớn, nên giữ tới 1024px cho nét
+// (JPEG 1024px q0.85 thường chỉ 150–350 KB). Ảnh gốc nhỏ hơn thì giữ nguyên cỡ.
+const PHOTO_MAX_PX = 1024;
+
+/** Kích thước JSON thật sẽ gửi lên khi thay ảnh (data URL + phần vỏ). */
+function photoPayloadBytes(dataUrl) {
+  return String(dataUrl || '').length + 120;
+}
+
+/**
+ * Thông báo khi ảnh không gửi được. `bytes` là kích thước payload (data URL
+ * base64) — lớn hơn file gốc 4/3 lần, nên quy đổi lại để báo đúng cỡ ảnh.
+ * `cannotCompress`: trình duyệt không giải mã được ảnh nên không nén được.
+ */
+function photoTooLargeMessage(bytes, cannotCompress = false) {
+  const originalBytes = Number(bytes || 0) * 0.75;
+  const mb = (originalBytes / (1024 * 1024)).toFixed(1);
+  if (cannotCompress) {
+    return `Không nén được ảnh này (~${mb} MB, có thể là HEIC/HEIF). Vui lòng chọn ảnh JPG/PNG hoặc chụp lại. / 无法压缩此图片（约 ${mb} MB，可能是 HEIC/HEIF），请改用 JPG/PNG 或重新拍摄。`;
+  }
+  return `Ảnh quá lớn (~${mb} MB) nên không gửi được. Vui lòng chọn ảnh nhỏ hơn hoặc chụp lại ở độ phân giải thấp hơn. / 图片太大（约 ${mb} MB），无法上传，请换一张更小的图片。`;
+}
+
+/** Đọc File thành data URL. Trả '' nếu không đọc được. */
+function readAsDataUrl(file) {
+  return new Promise((resolve) => {
+    if (!file) {
+      resolve('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Nạp data URL vào Image. Trả null nếu trình duyệt không giải mã được (HEIC/HEIF). */
+function loadPhotoImage(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+/**
+ * Vẽ ảnh vào canvas rồi xuất JPEG cỡ `maxSize` px.
+ * - Giữ đúng tỷ lệ khung của ảnh gốc, không cắt, không phóng to ảnh nhỏ.
+ * - Tô nền trắng trước: JPEG không có kênh trong suốt nên vùng alpha của PNG
+ *   sẽ thành ĐEN nếu không tô — ảnh sẽ khác hẳn ảnh gốc.
+ * Trả '' nếu không vẽ được.
+ */
+function drawPhoto(img, maxSize, quality) {
+  try {
+    const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Thu nhỏ ảnh lớn: bật lấy mẫu chất lượng cao để nét như ảnh gốc.
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  } catch (err) {
+    return '';
+  }
+}
+
+/**
+ * Chuẩn bị ảnh để gửi: nén, và tự hạ dần kích thước/chất lượng nếu vẫn quá lớn.
+ * Trả { dataUrl } khi dùng được,
+ * { error: 'unreadable' | 'too-large' | 'cannot-compress', bytes } khi không.
+ */
+async function preparePhoto(file, maxSize = PHOTO_MAX_PX, quality = 0.85) {
+  const original = await readAsDataUrl(file);
+  if (!original) return { error: 'unreadable', bytes: 0 };
+
+  const img = await loadPhotoImage(original);
+  if (!img) {
+    // Trình duyệt không giải mã được (HEIC/HEIF) nên không nén được: chỉ gửi
+    // được nếu bản gốc đã nằm trong giới hạn.
+    const bytes = photoPayloadBytes(original);
+    if (bytes > MAX_PHOTO_PAYLOAD_BYTES) return { error: 'cannot-compress', bytes };
+    return { dataUrl: original };
+  }
+
+  // Nấc đầu theo tham số nơi gọi, sau đó hạ dần (bỏ nấc không nhỏ hơn nấc đầu).
+  const steps = [[maxSize, quality]].concat(
+    PHOTO_COMPRESS_STEPS.filter(([size]) => size < maxSize)
+  );
+
+  let best = '';
+  for (const [size, q] of steps) {
+    const dataUrl = drawPhoto(img, size, q);
+    if (!dataUrl) break;
+    best = dataUrl;
+    if (photoPayloadBytes(dataUrl) <= MAX_PHOTO_PAYLOAD_BYTES) return { dataUrl };
+  }
+  if (best) return { error: 'too-large', bytes: photoPayloadBytes(best) };
+  // Đã giải mã được ảnh nhưng không vẽ được canvas: giữ ảnh gốc nếu vừa.
+  const bytes = photoPayloadBytes(original);
+  if (bytes <= MAX_PHOTO_PAYLOAD_BYTES) return { dataUrl: original };
+  return { error: 'cannot-compress', bytes };
+}
+
+async function handlePhotoFile(file) {
+  if (!file || !photoTarget) return;
+  const entry = entries.find((e) => e.id === photoTarget);
+  if (!entry) return;
+  const picked = await preparePhoto(file);
+  photoTarget = null;
+  if (picked.error === 'too-large' || picked.error === 'cannot-compress') {
+    setMessage(photoTooLargeMessage(picked.bytes, picked.error === 'cannot-compress'), 'err');
+  } else if (picked.error) {
+    setMessage('Không đọc được ảnh. Vui lòng chọn ảnh khác. / 无法读取图片。', 'err');
+  } else {
+    entry.photo = picked.dataUrl;
+  }
+  render();
+}
+
+/** Thay ảnh cho người đã điểm danh (giữ nguyên thời điểm điểm danh). */
+async function uploadRephoto(code, file) {
+  if (!code || !file) return;
+  const picked = await preparePhoto(file);
+  if (picked.error === 'too-large' || picked.error === 'cannot-compress') {
+    // Ảnh vẫn quá lớn sau khi nén hết nấc, hoặc định dạng không nén được (HEIC).
+    setMessage(photoTooLargeMessage(picked.bytes, picked.error === 'cannot-compress'), 'err');
+    return;
+  }
+  if (picked.error) {
+    setMessage('Không đọc được ảnh. Vui lòng chọn ảnh khác. / 无法读取图片。', 'err');
+    return;
+  }
+  const photo = picked.dataUrl;
+  try {
+    const data = await postCheckin({ code, photo, updatePhoto: true });
+    if (!data || !data.photoUpdated) {
+      setMessage('Máy chủ chưa hỗ trợ thay ảnh. Vui lòng thử lại sau. / 服务器暂不支持更换照片。', 'err');
+      return;
+    }
+    const key = normalizeCode(code);
+    const player = state.players.find((p) => normalizeCode(p.code) === key);
+    if (player) {
+      // Ưu tiên URL ảnh máy chủ trả về; nếu chưa có thì dùng ảnh vừa nén để hiện ngay.
+      player.photo = (data.player && data.player.photo) || photo;
+    }
+    renderStats();
+    setMessage('Đã thay ảnh. / 已更换照片。', 'ok');
+  } catch (err) {
+    if (err && err.code === 'payload-too-large') {
+      // Vẫn có thể bị 413 khi máy chủ/CND hạ giới hạn thấp hơn dự kiến.
+      setMessage(photoTooLargeMessage(photoPayloadBytes(photo)), 'err');
+      return;
+    }
+    setMessage('Chưa thay được ảnh (mạng yếu?). Vui lòng thử lại. / 更换照片失败，请重试。', 'err');
+  }
+}
+
+/* ---------------- Áp dụng ---------------- */
+async function apply() {
+  if (checkInBlocked()) return;
+  if (!entries.length) {
+    setMessage('Chưa có ai trong phiên để áp dụng. / 没有可应用的签到。', 'warn');
+    return;
+  }
+
+  // Bắt buộc mỗi người phải có ảnh (ảnh đã có trên server hoặc ảnh vừa chọn).
+  const missingPhoto = entries.filter((e) => {
+    const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(e.code));
+    if (!player || player.checkedInAt) return false;
+    const localPhoto = /^data:image\//i.test(String(e.photo || ''));
+    return !player.photo && !localPhoto;
+  });
+  if (missingPhoto.length) {
+    setMessage(
+      `Có ${missingPhoto.length} người chưa có ảnh. Vui lòng thêm ảnh trước khi áp dụng điểm danh. / 有 ${missingPhoto.length} 人还没有照片，请先添加照片。`,
+      'err'
+    );
+    return;
+  }
+
+  // Kiểm tra lại vị trí ngay lúc áp dụng: không cho gửi nếu thiết bị đã ra
+  // khỏi phạm vi kể từ lúc nhập mã.
+  if (geoActive() && !(await ensureGeoAllowed(true))) return;
+
+  const now = Date.now();
+  let checked = 0;
+  let already = 0;
+  let skipped = 0;
+  // Số ảnh không gửi được vì quá lớn: lượt điểm danh vẫn tính, chỉ thiếu ảnh.
+  let photoTooLarge = 0;
+  const payloads = [];
+
+  // Chỉ điểm danh người đã có trong danh sách. Trang điện thoại không được
+  // thêm mới, sửa tên, đổi ảnh hay xoá — những việc đó chỉ làm trong app.
+  for (const e of entries) {
+    const player = state.players.find((p) => normalizeCode(p.code) === normalizeCode(e.code));
+    if (!player) { skipped += 1; continue; }
+    if (player.checkedInAt) { already += 1; continue; }
+
+    player.checkedInAt = now;
+    checked += 1;
+    const entry = entries.find((x) => normalizeCode(x.code) === normalizeCode(player.code));
+    const localPhoto = entry && /^data:image\//i.test(String(entry.photo || ''))
+      ? entry.photo
+      : '';
+    const payload = {
+      code: player.code,
+      name: player.name || '',
+      photo: localPhoto,
+      checkedInAt: now,
+      deviceId: deviceId(),
+      ...geoPayload()
+    };
+    queuePendingCheckin(payload);
+    payloads.push(payload);
+  }
+  await savePendingCheckins();
+
+  // Gửi song song 6 lượt để điểm danh nhiều người một lúc không phải chờ nhau.
+  let cursor = 0;
+  async function sendWorker() {
+    while (cursor < payloads.length) {
+      const payload = payloads[cursor++];
+      try {
+        const data = await postCheckin(payload);
+        if (data && data.alreadyCheckedIn) {
+          already += 1;
+          // Máy khác đã điểm danh trước: hiện đúng giờ của máy chủ trên cả hai trang.
+          adoptServerCheckIn(data, payload);
+        }
+        await clearPendingCheckin(payload.code);
+        // Ảnh đã gửi kèm trong payload điểm danh; cập nhật URL/photoRev server trả về.
+        if (data && data.player) {
+          const pl = state.players.find((x) => normalizeCode(x.code) === normalizeCode(payload.code));
+          if (pl) {
+            pl.photo = data.player.photo || pl.photo;
+            pl.photoRev = data.player.photoRev;
+          }
+        }
+      } catch (err) { /* sẽ gửi lại trong flushPendingCheckins */ }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, payloads.length) }, sendWorker));
+
+  await Store.set('state', state);
+
+  // Ghi nhớ mã đã điểm danh trên thiết bị này: các lần sau chỉ được dùng
+  // đúng mã đó (không dùng mã của người khác trên cùng điện thoại).
+  if (payloads.length) writeDeviceLock(payloads[0].code);
+
+  // Báo cho màn hình quay đang mở (cùng trình duyệt) cập nhật lại.
+  try {
+    const channel = new BroadcastChannel('luckydraw');
+    channel.postMessage({ type: 'checkin' });
+    channel.close();
+  } catch (err) {
+    // Trình duyệt cũ không hỗ trợ BroadcastChannel: bỏ qua.
+  }
+
+  entries = [];
+  render();
+  let message = `✓ Đã áp dụng điểm danh cho ${checked} người. / 已应用 ${checked} 人的签到。`;
+  if (already > 0) {
+    message += ` Bỏ qua ${already} người đã điểm danh trước đó (đã đồng bộ từ máy chủ). / 已跳过 ${already} 人（已与服务器同步）。`;
+  }
+  if (skipped > 0) message += ` Bỏ qua ${skipped} mã không có trong danh sách. / 跳过 ${skipped} 个不在名单中的卡号。`;
+  if (photoTooLarge > 0) {
+    message += ` ${photoTooLarge} ảnh quá lớn nên chưa tải lên được (điểm danh vẫn tính). Hãy vào “Danh sách” để chọn ảnh nhỏ hơn. / 有 ${photoTooLarge} 张图片过大未能上传（签到仍然有效）。`;
+  }
+  setMessage(message, already > 0 || skipped > 0 || photoTooLarge > 0 ? 'warn' : 'ok');
+  renderStats();
+}
+
+/* ---------------- Sự kiện ---------------- */
+function bindEvents() {
+  $('#ok').addEventListener('click', submitCode);
+  $('#code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitCode();
+    }
+  });
+
+  // Trang điện thoại chỉ đọc: không sửa tên, không đổi ảnh, không xoá khỏi
+  // danh sách. Nút ✕ chỉ bỏ người khỏi phiên điểm danh đang mở (nhập nhầm mã),
+  // không gửi gì lên máy chủ. Mọi chỉnh sửa danh sách chỉ làm trong app quản trị.
+  $('#list').addEventListener('click', (e) => {
+    const photoBtn = e.target.closest('[data-act="entry-photo"]');
+    if (photoBtn) {
+      const row = photoBtn.closest('.entry');
+      if (!row) return;
+      photoTarget = row.dataset.id;
+      rephotoCode = null;
+      const input = $('#photoInput');
+      if (input) { input.value = ''; input.click(); }
+      return;
+    }
+    const btn = e.target.closest('[data-act="drop"]');
+    if (!btn) return;
+    const row = btn.closest('.entry');
+    if (!row) return;
+    entries = entries.filter((x) => x.id !== row.dataset.id);
+    render();
+    setMessage('Đã bỏ khỏi phiên điểm danh (danh sách không thay đổi). / 已从本次签到中移除（名单不变）。', 'warn');
+  });
+
+  $('#apply').addEventListener('click', apply);
+
+  // Báo về nhà an toàn: bấm nút hoặc nhấn Enter trong ô mã thẻ.
+  const safeBtn = $('#safeBtn');
+  if (safeBtn) safeBtn.addEventListener('click', submitSafe);
+  const safeInput = $('#safeCode');
+  if (safeInput) {
+    safeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitSafe();
+      }
+    });
+  }
+
+  // Kiểm tra lại vị trí khi người dùng đã bật định vị / đi vào phạm vi.
+  const geoStatus = $('#geoStatus');
+  if (geoStatus) {
+    geoStatus.addEventListener('click', (e) => {
+      if (e.target.closest('[data-geo-retry]')) refreshGeoPosition(true);
+    });
+  }
+
+  // Quản trị vừa đổi phạm vi ở tab khác: cập nhật ngay trạng thái + mã QR.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== GEO_KEY) return;
+    geoConfig = readGeoConfig();
+    renderGeoStatus();
+    if (geoActive()) refreshGeoPosition(false);
+    renderQR();
+  });
+
+  // Gửi lại một lượt điểm danh lên máy chủ: dùng khi trang hiện người đã
+  // điểm danh nhưng app trên máy tính chưa thấy (lượt gửi trước bị lỗi).
+  const resendList = $('#checkedList');
+  if (resendList) {
+    resendList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-act="resend"]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const row = btn.closest('.checked-row');
+      const code = row && row.dataset.code;
+      if (!code) return;
+      const player = state.players.find((p) => String(p.code) === String(code));
+      if (!player) return;
+      btn.disabled = true;
+      queuePendingCheckin({
+        code: player.code,
+        name: player.name || '',
+        photo: player.photo || '',
+        checkedInAt: player.checkedInAt || Date.now()
+      });
+      await savePendingCheckins();
+      await flushPendingCheckins(true);
+      btn.disabled = false;
+    });
+  }
+
+
+  // Mã QR: bấm để mở toàn màn hình, bấm lần nữa (hoặc Esc) để đóng.
+  const qrDock = $('#qrDock');
+  const qrFull = $('#qrFullscreen');
+  if (qrDock && qrFull) {
+    const openQR = () => { qrFull.hidden = false; };
+    const closeQR = () => { qrFull.hidden = true; };
+    qrDock.addEventListener('click', openQR);
+    qrDock.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQR(); }
+    });
+    qrFull.addEventListener('click', closeQR);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !qrFull.hidden) closeQR();
+    });
+  }
+
+  const rosterSearch = $('#rosterSearch');
+  if (rosterSearch) rosterSearch.addEventListener('input', renderRoster);
+  // Danh sách người chơi chỉ để xem: không gắn sự kiện bấm để điểm danh.
+
+  // Bấm vào ảnh người đã điểm danh để xem ảnh lớn.
+  const viewer = $('#photoViewer');
+  const viewerImage = $('#photoViewerImage');
+  const closeViewer = () => { if (viewer) viewer.hidden = true; };
+  if (viewer) {
+    viewer.addEventListener('click', closeViewer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !viewer.hidden) closeViewer();
+    });
+  }
+  const checkedList = $('#checkedList');
+  if (checkedList && viewer && viewerImage) {
+    const showPhoto = (src) => {
+      if (!src) return;
+      viewerImage.src = src;
+      viewer.hidden = false;
+    };
+    checkedList.addEventListener('click', (e) => {
+      const rephotoBtn = e.target.closest('[data-act="rephoto"]');
+      if (rephotoBtn) {
+        const row = rephotoBtn.closest('.checked-row, .roster-row');
+        const code = rephotoBtn.dataset.code || (row && row.dataset.code);
+        if (!code) return;
+        rephotoCode = String(code);
+        photoTarget = null;
+        const input = $('#photoInput');
+        if (input) { input.value = ''; input.click(); }
+        return;
+      }
+      if (e.target.closest('[data-act="resend"]')) return;
+      const img = e.target.closest('.checked-avatar img');
+      if (img) {
+        showPhoto(img.src);
+        return;
+      }
+      // Ảnh của những người ngoài giới hạn: lấy từ dữ liệu trong bộ nhớ.
+      const row = e.target.closest('.checked-row');
+      if (!row || !row.dataset.code) return;
+      const player = state.players.find((p) => String(p.code || '') === row.dataset.code);
+      if (player) showPhoto(player.photo);
+    });
+  }
+
+  // Danh sách người chơi: bấm 📷 để thêm/đổi ảnh, bấm ảnh để xem lớn.
+  const rosterList = $('#rosterList');
+  if (rosterList) {
+    rosterList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act="rephoto"]');
+      if (btn) {
+        const row = btn.closest('.roster-row');
+        const code = btn.dataset.code || (row && row.dataset.code);
+        if (!code) return;
+        rephotoCode = String(code);
+        photoTarget = null;
+        const input = $('#photoInput');
+        if (input) { input.value = ''; input.click(); }
+        return;
+      }
+      const img = e.target.closest('.roster-avatar img');
+      if (img && viewer && viewerImage) {
+        viewerImage.src = img.src;
+        viewer.hidden = false;
+      }
+    });
+  }
+
+  const photoInput = $('#photoInput');
+  if (photoInput) {
+    photoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (rephotoCode) {
+        const code = rephotoCode;
+        rephotoCode = null;
+        await uploadRephoto(code, file);
+        return;
+      }
+      await handlePhotoFile(file);
+    });
+  }
+
+  $('#cancel').addEventListener('click', () => {
+    if (entries.length && !confirm('Bỏ các thay đổi chưa áp dụng?')) return;
+    entries = [];
+    photoTarget = null;
+    const input = $('#code');
+    if (input) input.value = '';
+    setMessage('');
+    render();
+    if (input) input.focus();
+  });
+}
+
+async function init() {
+  // Nạp phạm vi điểm danh trước khi vẽ QR: mã QR phải mang theo cấu hình
+  // (điểm tổ chức + bán kính) để điện thoại quét được đúng phạm vi.
+  geoConfig = readGeoConfig();
+  renderGeoStatus();
+  if (geoActive()) refreshGeoPosition(false);
+  // Vẽ mã QR trước: kể cả khi trình duyệt chặn IndexedDB/localStorage thì
+  // mã quét 4G/5G vẫn phải hiển thị.
+  renderQR();
+  // Hiện thông báo song ngữ ngay, không chờ đọc dữ liệu (IndexedDB có thể chậm).
+  bindEvents();
+  render();
+  // Nạp hàng đợi trước khi đọc state để không xoá nhầm lượt điểm danh chưa gửi.
+  await loadPendingCheckins();
+  try {
+    await loadState(() => renderStats());
+  } catch (err) {
+    console.error(err);
+    if (!state) {
+      state = { version: 1, settings: {}, players: [], prizes: [], history: [] };
+    }
+  }
+  maybeClearDeviceLock();
+  render();
+  renderQR();
+  // Gửi lại các lượt điểm danh chưa lên được máy chủ + thử lại định kỳ.
+  flushPendingCheckins(true);
+  setInterval(() => flushPendingCheckins(), 3000);
+  window.addEventListener('online', () => flushPendingCheckins(true));
+  // Cập nhật trạng thái điểm danh khi app máy tính xoá/bỏ điểm danh.
+  // Qua Vercel trung gian (CDN chỉ giữ 1 giây) nên poll 2–3 giây: đủ nhanh để
+  // thấy người vừa điểm danh, vẫn tiết kiệm hạn mức miễn phí của Vercel.
+  (function schedulePoll() {
+    const delay = 2000 + Math.floor(Math.random() * 1000);
+    setTimeout(() => {
+      pollServer().finally(schedulePoll);
+    }, delay);
+  })();
+  // Đối soát toàn bộ 30 giây/lần: bảo đảm người bị xoá bên app biến mất khỏi
+  // trang, kể cả khi máy này đã bỏ lỡ dấu xoá (tombstone) do nhảy rev.
+  setInterval(resyncFullState, 30000);
+  // Link 4G/5G (tunnel) đổi mỗi lần tự gia hạn → cập nhật lại mã QR.
+  setInterval(renderQR, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      pollServer();
+      resyncFullState();
+      renderQR();
+    }
+  });
+}
+
+/* ---------------- Mã QR ---------------- */
+let qrLastUrl = '';
+let qrRendering = false;
+
+// Địa chỉ nội bộ (localhost / LAN / mDNS) — không quét được bằng 4G/5G.
+function isLocalHostname(host) {
+  const h = String(host || '').toLowerCase();
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.local')) return true;
+  if (h === '::1' || h === '[::1]') return true;
+
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const a = Number(v4[1]);
+    const b = Number(v4[2]);
+    if (a === 127 || a === 10) return true;            // loopback / 10.0.0.0/8
+    if (a === 192 && b === 168) return true;           // 192.168.0.0/16
+    if (a === 172 && b >= 16 && b <= 31) return true;  // 172.16.0.0/12
+    if (a === 169 && b === 254) return true;           // link-local
+    return false;
+  }
+  if (h.includes(':')) return /^(fe80|fc|fd)/i.test(h); // IPv6 nội bộ
+  return false;
+}
+
+async function renderQR() {
+  const box = $('#qrBox');
+  if (!box || qrRendering) return;
+  qrRendering = true;
+  try {
+    let info = { ip: '', port: location.port };
+    let publicUrl = '';
+    try {
+      const res = await fetch('/api/ip');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ip) info = data;
+        if (data && typeof data.publicUrl === 'string') publicUrl = data.publicUrl;
+      }
+    } catch (err) { /* chạy tĩnh thì không có API */ }
+
+    const withCheckin = (base) => {
+      const b = String(base || '').trim().replace(/\/+$/, '');
+      if (!b) return '';
+      return /(checkin\.html|\/exec)$/i.test(b) ? b : `${b}/checkin.html`;
+    };
+    const lanUrl = () => {
+      if (info.lanUrl) return info.lanUrl;
+      const host = info.ip || location.hostname || 'localhost';
+      const port = info.lanPort || info.port || location.port;
+      return `http://${host}${port ? ':' + port : ''}/checkin.html`;
+    };
+
+    // Máy tính mở bằng localhost hoặc IP LAN (192.168.x.x, 10.x.x.x…): mã QR
+    // phải trỏ ra link công khai để điện thoại quét bằng 4G/5G.
+    // Nếu đang mở bằng chính link công khai thì dùng luôn địa chỉ hiện tại.
+    let url;
+    if (!isLocalHostname(location.hostname)) {
+      url = publicUrl || `${location.origin}/checkin.html`;
+    } else if (withCheckin(publicUrl)) {
+      url = withCheckin(publicUrl);
+    } else {
+      url = lanUrl();
+    }
+
+    // Mang theo điểm tổ chức + bán kính để điện thoại quét mã nhận đúng
+    // phạm vi mà quản trị đã đặt trên bản đồ.
+    url = withGeoParams(url);
+
+    const urlEl = $('#qrUrl');
+    if (urlEl) urlEl.textContent = url;
+    const urlFull = $('#qrUrlFull');
+    if (urlFull) urlFull.textContent = url;
+
+    // Ghi chú Wi-Fi / 4G cho phù hợp với địa chỉ QR đang dùng.
+    const wifiNote = $('#wifiNote');
+    if (wifiNote) {
+      wifiNote.textContent = /^https:\/\//i.test(url)
+        ? 'Điện thoại có thể dùng WiFi hoặc 4G/5G. / 手机可用WiFi或4G/5G。'
+        : 'Điện thoại cần kết nối cùng WiFi với máy tính. / 手机需与电脑连接同一WiFi。';
+    }
+
+    // Link Wi-Fi hiện tại: tự đổi theo mạng đang kết nối (IP do /api/ip trả).
+    const lan = lanUrl();
+    const lanText = !publicUrl && lan && lan !== url ? `Cùng Wi-Fi: ${lan}` : '';
+    const lanEl = $('#lanUrl');
+    if (lanEl) lanEl.textContent = lanText;
+    const lanFull = $('#lanUrlFull');
+    if (lanFull) lanFull.textContent = lanText;
+
+    // `QR` được khai báo bằng `const` trong js/qr.js nên KHÔNG có trên window.
+    if (typeof QR === 'undefined') {
+      box.textContent = 'Không tải được bộ tạo mã QR.';
+      return;
+    }
+    // Tunnel tự gia hạn đổi URL → chỉ vẽ lại khi địa chỉ thay đổi.
+    if (url === qrLastUrl) return;
+    qrLastUrl = url;
+    QR.render(box, url, { moduleSize: 5, quiet: 3 });
+    const fullBox = $('#qrBoxFull');
+    if (fullBox) QR.render(fullBox, url, { moduleSize: 12, quiet: 4 });
+  } catch (err) {
+    box.textContent = 'Không tạo được mã QR.';
+  } finally {
+    qrRendering = false;
+  }
+}
+
+init();
+
+/* ===== Cài đặt màu chữ (góc trái) ===== */
+(() => {
+  const KEY = 'checkinFontColors';
+  const root = document.documentElement;
+  const btn = document.getElementById('themeBtn');
+  const panel = document.getElementById('themePanel');
+  if (!btn || !panel) return;
+
+  const DEFAULTS = { title: '#f8fafc', ink: '#f8fafc', muted: '#9aa4b2' };
+  const inputs = {
+    title: document.getElementById('titleColor'),
+    ink: document.getElementById('inkColor'),
+    muted: document.getElementById('mutedColor'),
+  };
+  let colors = {};
+
+  function apply() {
+    Object.keys(DEFAULTS).forEach((key) => {
+      const value = colors[key];
+      if (value) root.style.setProperty(`--${key}`, value);
+      if (inputs[key]) inputs[key].value = value || DEFAULTS[key];
+    });
+  }
+
+  function load() {
+    try {
+      colors = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    } catch (err) {
+      colors = {};
+    }
+    apply();
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(colors)); } catch (err) { /* bỏ qua */ }
+  }
+
+  btn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    panel.hidden = !panel.hidden;
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!panel.hidden && !panel.contains(event.target) && event.target !== btn) {
+      panel.hidden = true;
+    }
+  });
+
+  Object.keys(inputs).forEach((key) => {
+    const input = inputs[key];
+    if (!input) return;
+    const onChange = () => {
+      colors[key] = input.value;
+      apply();
+      save();
+    };
+    // iOS Safari có thể chỉ bắn 'change' cho input color
+    input.addEventListener('input', onChange);
+    input.addEventListener('change', onChange);
+  });
+
+  const reset = document.getElementById('themeReset');
+  if (reset) {
+    reset.addEventListener('click', () => {
+      colors = {};
+      Object.keys(DEFAULTS).forEach((key) => root.style.removeProperty(`--${key}`));
+      apply();
+      save();
+    });
+  }
+
+  const close = document.getElementById('themeClose');
+  if (close) close.addEventListener('click', () => { panel.hidden = true; });
+
+  // Xoá toàn bộ dữ liệu tạm của trang (IndexedDB + localStorage) rồi tải lại.
+  // Dùng khi máy này còn hiện người đã điểm danh mà máy chủ không có.
+  const reload = document.getElementById('reloadAll');
+  if (reload) {
+    reload.addEventListener('click', async () => {
+      reload.disabled = true;
+      try {
+        try { await new Promise((resolve) => {
+          const req = indexedDB.deleteDatabase('lucky-draw');
+          req.onsuccess = req.onerror = req.onblocked = () => resolve();
+        }); } catch (err) { /* bỏ qua */ }
+        try {
+          Object.keys(localStorage)
+            .filter((key) => key.startsWith('luckydraw:'))
+            .forEach((key) => localStorage.removeItem(key));
+        } catch (err) { /* bỏ qua */ }
+        try {
+          if (window.caches && caches.keys) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+          }
+        } catch (err) { /* bỏ qua */ }
+      } finally {
+        location.reload();
+      }
+    });
+  }
+
+  load();
+})();
+
+/* ===== Hiệu ứng hoa bay lơ lửng ===== */
+(() => {
+  const box = document.getElementById('tetFall');
+  if (!box) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const kinds = ['', 'dao', 'la'];
+  const count = 30;
+  for (let i = 0; i < count; i += 1) {
+    const petal = document.createElement('span');
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    petal.className = 'petal' + (kind ? ' ' + kind : '');
+    const size = 14 + Math.random() * 26;
+    const duration = 14 + Math.random() * 18;
+    petal.style.left = (Math.random() * 100).toFixed(2) + '%';
+    petal.style.width = size.toFixed(1) + 'px';
+    petal.style.height = size.toFixed(1) + 'px';
+    petal.style.animationDuration = duration.toFixed(2) + 's';
+    petal.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
+    petal.style.opacity = (0.55 + Math.random() * 0.45).toFixed(2);
+    box.appendChild(petal);
+  }
+})();
+
+</script>
+
+</body>
+</html>
